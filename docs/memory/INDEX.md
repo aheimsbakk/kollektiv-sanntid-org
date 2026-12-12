@@ -9,3 +9,4 @@
 | Departure time cell: live countdown span, static clock on either side | decision | medium     | departures, countdown, render, time-cell    |         | archive/2026-11-25-departure-time-cell-split.md        |
 | fetchDepartures variant memory is shared across test suites           | warning  | high       | tests, entur, variant-memory, test-ordering |         | archive/2026-12-12-variant-memory-test-ordering.md     |
 | gps-dropdown destroy leaves a pending geolocation fallback timer      | fact     | medium     | gps-dropdown, teardown, known-issue         |         | archive/2026-12-12-gps-destroy-fallback-timer.md       |
+| Entur mode filter and cancellation semantics | fact | high | entur, mode-filter, rail-replacement, parser | | archive/2026-12-12-entur-mode-filter-semantics.md |
