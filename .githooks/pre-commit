@@ -5,7 +5,7 @@ set -euo pipefail
 # every commit. Both are read-only.
 #   - validate-changelog.sh: only when CHANGELOG.md is staged, so an
 #     unreleased work-in-progress commit is not blocked by entry format rules.
-#   - verify_codebase_sync.sh: every commit, because both a stale path in
+#   - verify-codebase-sync.sh: every commit, because both a stale path in
 #     CODEBASE.md and an undocumented file stay invisible until someone
 #     follows the document or hunts for the file.
 #
@@ -18,4 +18,4 @@ if git diff --cached --name-only | grep -qx 'CHANGELOG.md'; then
 fi
 
 echo "Checking CODEBASE.md against the repository (both directions)"
-bash ./scripts/verify_codebase_sync.sh
+bash ./scripts/verify-codebase-sync.sh

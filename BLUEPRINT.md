@@ -80,7 +80,7 @@ The application runs entirely in the browser with no server component. If the ex
 
 ### Configuration
 
-- All configurable constants in a single module: version, app name, defaults (station, departure count, fetch interval, transport modes, client name, API URL, GitHub URL, coordinates), default favorite, all transport modes list, mode grid layout, realtime indicators, delay threshold, transport mode emojis, UI button emojis, cancellation wrapper, platform symbols and symbol selection rules, departure line template, departure time cell template (time and countdown placeholders with a literal separator), GPS search parameters (max results, search radius), GPS dropdown item template, favorites dropdown item template, station dropdown arrow symbols, scroll-more tuning parameters (scroll steps, pull threshold, wheel threshold, debounce, symbols).
+- All configurable constants in a single module: version, app name, defaults (station, departure count, fetch interval, transport modes, client name, API URL, GitHub URL, coordinates), default favorite, all transport modes list, mode grid layout, realtime indicators, delay threshold, transport mode emojis, UI button emojis, cancellation wrapper, platform symbols and symbol selection rules, departure line template, departure time cell template (time and countdown placeholders with a literal separator), GPS search parameters (max results, search radius), GPS dropdown item template, favorites dropdown item template, station dropdown arrow symbols, scroll-more tuning parameters (scroll steps, pull threshold, wheel threshold, debounce, symbols), API request timeout, canonical mode display order.
 
 ## Data Flow
 
@@ -88,7 +88,7 @@ The application runs entirely in the browser with no server component. If the ex
 2. On start and at each configured interval, the application calls the departure fetcher with the current station ID, count, and selected modes.
 3. The departure fetcher uses the query builder to construct a GraphQL query, sends it via the HTTP transport, and passes the response to the parser.
 4. The parser returns normalized departure objects. The fetcher applies client-side mode filtering.
-5. The render engine clears the departure list and builds new DOM nodes for each departure. A computeDiff utility exists in the codebase but is not used in the render path.
+5. The render engine clears the departure list and builds new DOM nodes for each departure.
 6. A separate countdown ticker updates only the countdown part of the time cell every second without re-fetching. The clock part is written once at render time from the departure's expected time and stays static between fetches.
 7. On fetch failure, the application shows an error state and retains previously fetched data if available.
 
@@ -151,7 +151,7 @@ Each situation is rendered as a single string:
 ### Error Boundaries
 
 - **Station lookup failure** — display empty/error state. Retain previous data if available.
-- **Network failure** — display error state. Retain previous data if available. Update status chip with retry countdown.
+- **Network failure** — retain previously fetched data. The status chip shows the error message until the next successful refresh, then resumes the countdown.
 - **API response parse failure** — treat as network failure. Do not crash the application.
 - **Geolocation permission denied** — display error message. Do not block other functionality.
 - **Service worker update failure** — log warning. Do not block application startup.
@@ -238,6 +238,8 @@ Each schema is stored under a key in persistent client storage:
 - No secrets, tokens, or API keys are embedded in the code.
 - No user data is logged. Console output uses `warn` for recoverable failures and `error` for unexpected errors.
 - All external API calls use the browser's native fetch with abort support.
+- Every external request is bounded by a client-side timeout. A hung request cannot freeze the refresh loop.
+- The page declares a Content-Security-Policy meta tag. Inline scripts are permitted only by SHA-256 hash. Editing the inline bootstrap script requires regenerating the hash, or the browser blocks the script.
 - Shared URLs contain only station identifiers and user-selected settings. No personal data is encoded.
 
 ## Hosting and Publication
@@ -253,6 +255,7 @@ Each schema is stored under a key in persistent client storage:
 - Unit tests run in a headless environment using a built-in assertion library.
 - Tests are placed in a dedicated test directory.
 - Tests are hermetic: no DOM APIs, no network calls. External dependencies are injected as test doubles.
+- Every registered suite imports the module under test. Re-implementing logic inside a suite, or asserting against source text instead of behavior, does not count as coverage.
 - A single runner loads a registered list of suites one at a time, because suites install global test doubles that must not overlap, and reports pass/fail per suite.
 - A suite must signal failure through the process exit code, never by terminating the process, or later suites are skipped without a report.
 - Live-API probes exist but stay outside the registered list and run only on demand.
