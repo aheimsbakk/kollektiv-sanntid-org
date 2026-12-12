@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-aqNf3qHe+jcXNPeEyNy3+KHMh4BbOrVMPV4fCyzS44Y='; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://api.entur.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.entur.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
     />
     <meta http-equiv="X-Frame-Options" content="DENY" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
@@ -16,50 +16,16 @@
     <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0b0f1a" media="(prefers-color-scheme: dark)" />
     <!-- Security notes:
-         1. The script hash in the CSP above covers the exact text content of
-            the inline theme script below. Editing that script requires
-            regenerating the hash (sha256 of the script text content, base64),
-            or the browser blocks it.
+         1. No inline scripts: the theme bootstrap below is an external
+            same-origin file covered by script-src 'self'. The test suite
+            csp-policy.test.mjs rejects inline <script> elements, so no CSP
+            hash can ever go stale.
          2. Browsers only honour X-Frame-Options, X-Content-Type-Options, and
             CSP frame-ancestors as HTTP response headers. GitHub Pages cannot
             send custom headers, so these meta tags are inert on the deployed
             site. They are kept to document intent and to work on hosts that
             do serve meta-delivered policies. -->
-    <script>
-      (function () {
-        var stored = localStorage.getItem('kollektiv-theme');
-        var isLight;
-        if (stored === 'light') {
-          isLight = true;
-        } else if (stored === 'dark') {
-          isLight = false;
-        } else {
-          // auto / unset — follow OS
-          isLight = window.matchMedia('(prefers-color-scheme: light)').matches;
-        }
-        var color = isLight ? '#f5f7fa' : '#0b0f1a';
-        var metas;
-
-        // Apply theme class before CSS renders so --bg-solid resolves correctly.
-        if (isLight) document.documentElement.classList.add('theme-light');
-
-        // Force background-color directly on <html> so Chrome mobile's compositor
-        // uses it for the gap behind the retracting address bar. CSS custom
-        // properties via class toggling are not always re-evaluated for that area.
-        document.documentElement.style.backgroundColor = color;
-
-        // Collapse the two media-query theme-color metas into one unconditional
-        // tag when the user has an explicit (non-auto) preference.
-        if (stored === 'light' || stored === 'dark') {
-          metas = document.querySelectorAll('meta[name="theme-color"]');
-          if (metas[1]) metas[1].remove();
-          if (metas[0]) {
-            metas[0].removeAttribute('media');
-            metas[0].content = color;
-          }
-        }
-      })();
-    </script>
+    <script src="./theme-bootstrap.js"></script>
     <meta
       name="description"
       content="Real-time public transport departure board for Norway. Track buses, trams, metro, trains, ferries, and coaches with live departure times from any station or stop."

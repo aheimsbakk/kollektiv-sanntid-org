@@ -57,6 +57,11 @@ const suites = [
   './favorites-gps.test.mjs',
   './share-gps.test.mjs',
   './settings-limits.test.mjs',
+  './csp-policy.test.mjs',
+  './theme-bootstrap.test.mjs',
+  // Last on purpose: this suite leaves departures.js variant memory on an
+  // unfiltered variant, and no suite after it calls fetchDepartures.
+  './entur.no-filter.test.mjs',
 ];
 
 let failedSuites = 0;

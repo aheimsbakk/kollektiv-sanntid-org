@@ -20,38 +20,6 @@ import { DEFAULTS } from '../config.js';
 let lastGoodVariantName = null;
 
 /**
- * Client-side transport-mode filter: return true when the raw call object
- * contains an exact-match string for any of the requested modes.
- *
- * Used only when the server query fell back to no-filter mode.
- *
- * @param {Object}   rawObj     - Raw API call object
- * @param {string[]} lowerModes - Lowercase mode strings to match
- * @returns {boolean}
- */
-function rawMatchesModes(rawObj, lowerModes) {
-  if (!rawObj) return false;
-  const stack = [rawObj];
-  while (stack.length) {
-    const cur = stack.pop();
-    if (cur == null) continue;
-    if (typeof cur === 'string') {
-      const v = cur.toLowerCase();
-      for (const m of lowerModes) if (v === m) return true;
-      continue;
-    }
-    if (typeof cur === 'object') {
-      if (Array.isArray(cur)) {
-        for (const item of cur) stack.push(item);
-      } else {
-        for (const k of Object.keys(cur)) stack.push(cur[k]);
-      }
-    }
-  }
-  return false;
-}
-
-/**
  * Fetch upcoming departures for a given stop from the Entur journey-planner API.
  *
  * Multiple GraphQL query variants are tried in sequence until one returns valid
@@ -97,6 +65,8 @@ export async function fetchDepartures({
   let json = null;
   let resp = null;
   let usedVariant = null;
+  /** True when the accepted variant carried no whiteListedModes argument */
+  let usedNoFilter = false;
 
   // Try each variant; stop as soon as one returns a valid (error-free) payload.
   for (const variant of variants) {
@@ -113,6 +83,10 @@ export async function fetchDepartures({
       }
 
       usedVariant = variant.name;
+      // Check the variant's options, not its name: the extended form of the
+      // unfiltered variant ('ext-no-filter') must trigger client-side
+      // filtering too.
+      usedNoFilter = !variant.opts.includeModes;
       lastGoodVariantName = variant.name;
       break;
     } catch (err) {
@@ -150,11 +124,15 @@ export async function fetchDepartures({
 
   let parsed = parseEnturResponse(json, lang);
 
-  // When we fell back to the no-filter server query, apply client-side filtering
-  // to honour the caller's mode selection (the server returned unfiltered data).
-  if (Array.isArray(modes) && modes.length > 0 && usedVariant === 'no-filter') {
+  // When we fell back to a server query without a mode filter, apply
+  // client-side filtering to honour the caller's selection (the server
+  // returned unfiltered data). Filter on the parsed mode — the same field
+  // Entur's whiteListedModes matches on — so filtered and unfiltered
+  // responses behave identically, including rail-replacement services.
+  // The unfiltered variant requests the mode fields for exactly this.
+  if (Array.isArray(modes) && modes.length > 0 && usedNoFilter) {
     const lowerModes = modes.map((m) => String(m).toLowerCase());
-    parsed = parsed.filter((p) => rawMatchesModes(p.raw, lowerModes));
+    parsed = parsed.filter((p) => p.mode && lowerModes.includes(String(p.mode).toLowerCase()));
   }
 
   if (Array.isArray(parsed) && parsed.length === 0) {

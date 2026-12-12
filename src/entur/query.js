@@ -35,10 +35,15 @@ export function buildQuery(stopId, numDepartures, opts = {}) {
       : `, whiteListedModes: [${modesLiteral}]`
     : '';
 
-  // Optionally request service-journey/line fields for richer mode detection
+  // Optionally request service-journey/line fields for richer mode detection.
+  // serviceJourney.transportMode is the operating service's own mode — the
+  // field Entur's whiteListedModes filter matches on. It differs from the
+  // line's mode for rail-replacement services (service = bus, line = rail);
+  // requesting it lets the parser label and filter those consistently.
   const modeFields = includeModeFields
     ? `
         serviceJourney {
+          transportMode
           transportSubmode
           journeyPattern {
             line { publicCode transportMode transportSubmode }
@@ -114,10 +119,13 @@ export function buildVariants(modes) {
         { name: 'quoted-array', opts: { includeModes: true, modesLiteral: quotedArr } },
         { name: 'enum-array-lower', opts: { includeModes: true, modesLiteral: enumLower } },
         { name: 'enum-array-upper', opts: { includeModes: true, modesLiteral: enumUpper } },
-        { name: 'no-filter', opts: { includeModes: false } },
+        // The unfiltered variant still requests the mode fields: when the
+        // server rejects every filtered form, the client-side filter needs
+        // parsed mode data to honour the caller's selection.
+        { name: 'no-filter', opts: { includeModes: false, includeModeFields: true } },
       ]
     : [
-        { name: 'no-filter', opts: { includeModes: false } },
+        { name: 'no-filter', opts: { includeModes: false, includeModeFields: true } },
         {
           name: 'vars-lower',
           opts: { includeModes: true, useVariables: true, variableValues: modesLower },

@@ -1,4 +1,4 @@
-const VERSION = '1.44.0';
+const VERSION = '1.44.1';
 const CACHE_NAME = `departures-v${VERSION}`;
 const ASSETS = [
   './',
@@ -23,6 +23,7 @@ const ASSETS = [
   './css/gps-dropdown.css',
   './css/footer.css',
   './css/debug.css',
+  './theme-bootstrap.js',
   './app.js',
   './app/settings.js',
   './app/url-import.js',

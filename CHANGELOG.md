@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.44.1] - 2026-12-12
+
+- **why:** An independent audit found the board mislabeled rail-replacement buses as trains, and two CSP maintenance hazards could silently break the theme and the update flow
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** audit-followup, mode-filter, csp, theme, tests
+
+### Fixed
+
+- Rail-replacement services now display and filter as the operating vehicle (bus) instead of the line (train): the parser resolves `serviceJourney.transportMode` first — the same field Entur's `whiteListedModes` filter matches on (`src/entur/parser.js`, `src/entur/query.js`)
+- The service-worker update toast can read the new version again: `connect-src` now includes `'self'`, so the sw.js version probe is no longer blocked by CSP (`src/index.html`)
+- The client-side mode filter on unfiltered fallback queries matches the parsed mode, unfiltered variants request the mode fields, and the `ext-no-filter` variant now triggers client-side filtering (`src/entur/departures.js`, `src/entur/query.js`)
+
+### Changed
+
+- Mode resolution order: service mode → line mode → legacy journey field → line-code heuristic → recursive scan (`src/entur/parser.js`)
+- The theme bootstrap moved from an inline script to an external same-origin file and falls back to the OS preference when `localStorage` is blocked (`src/theme-bootstrap.js`)
+
+### Added
+
+- `tests/csp-policy.test.mjs` guards `connect-src` and rejects inline `<script>` elements, so no CSP hash can go stale
+- `tests/theme-bootstrap.test.mjs`, `tests/entur.no-filter.test.mjs`, expanded mode fixtures in `tests/entur.parse.mode.test.mjs`, and the manual live probe `tests/entur.mode-filter.real.test.mjs`
+
+### Removed
+
+- The inline theme script and its CSP hash allowlist entry from `src/index.html`
+- The `rawMatchesModes` raw-text scan from `src/entur/departures.js`, replaced by the parsed-mode filter
+
 ## [1.44.0] - 2026-12-12
 
 - **why:** Implement the decisions from the 2026-12-12 independent codebase analysis: shared settings bounds, honest refresh signalling, a single settings writer, dropdown accessibility, and removal of dead header-gear code

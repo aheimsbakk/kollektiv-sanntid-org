@@ -27,7 +27,7 @@
 
 | Entry          | Path                       | Role                                                                                       |
 | -------------- | -------------------------- | ------------------------------------------------------------------------------------------ |
-| HTML           | `src/index.html`           | Root document; loads `src/app.js` as module                                                |
+| HTML           | `src/index.html`           | Root document; loads `src/theme-bootstrap.js`, then `src/app.js` as module                 |
 | App bootstrap  | `src/app.js`               | Initializes language, theme, board DOM, handlers, scroll-more, SW registration, fetch loop |
 | CSS manifest   | `src/style.css`            | `@import` manifest; rules live in `src/css/*.css`                                          |
 | Service worker | `src/sw.js`                | Versioned cache, fetch routing, skipWaiting                                                |
@@ -80,6 +80,7 @@ work/
 ├── src/                               # Application source
 │   ├── index.html                     # Entry point HTML
 │   ├── app.js                         # Bootstrap: imports, wires DOMContentLoaded, BFCache teardown
+│   ├── theme-bootstrap.js             # Pre-paint theme bootstrap (classic script; no CSP hash)
 │   ├── config.js                      # All constants: VERSION, DEFAULTS, SETTINGS_LIMITS, MODE_GRID, MODE_ORDER, API_TIMEOUT_MS, REALTIME_INDICATORS, DELAY_THRESHOLD_MS, TRANSPORT_MODE_EMOJIS, UI_EMOJIS, PLATFORM_SYMBOLS, PLATFORM_SYMBOL_RULES, DEPARTURE_LINE_TEMPLATE, DEPARTURE_TIME_TEMPLATE, GPS_MAX_RESULTS, SCROLL_MORE, etc.
 │   ├── time.js                        # Pure utilities: isoToEpochMs, formatCountdown, formatClock
 │   ├── i18n.js                        # Backward-compat shim → re-exports from i18n/index.js
@@ -102,7 +103,7 @@ work/
 │   ├── entur/                         # Entur API client modules
 │   │   ├── index.js                   # Public facade: exports parseEnturResponse, fetchDepartures, lookupStopId, searchStations, fetchNearbyStops
 │   │   ├── modes.js                   # CANONICAL_MODE_MAP, mapTokenToCanonical, extractString, detectModeFromRaw
-│   │   ├── parser.js                  # parseEnturResponse (pure function, language-priority situation text)
+│   │   ├── parser.js                  # parseEnturResponse (pure function; service-mode-first mode resolution, language-priority situation text)
 │   │   ├── query.js                   # buildQuery, buildVariants (14 GraphQL query variant forms)
 │   │   ├── http.js                    # getContentType, postAndParse, fetchWithTimeout, HttpError (network transport + client-side timeout)
 │   │   ├── departures.js              # fetchDepartures orchestration, variant memory, fail-fast, client-side mode filter
@@ -186,6 +187,7 @@ work/
     ├── entur.query.line.test.mjs      # Query builder tests
     ├── entur.empty.test.mjs           # Empty response tests
     ├── entur.fetch.test.mjs           # Fetch orchestration, timeouts, fail-fast tests
+    ├── entur.no-filter.test.mjs       # No-filter fallback client-side mode filter tests
     ├── entur.lookup.test.mjs          # Stop ID lookup tests
     ├── entur.norwegian.chars.test.mjs # Norwegian character handling tests
     ├── entur.autocomplete.blindern.test.mjs # Blindern autocomplete stored-ID tests
@@ -193,11 +195,14 @@ work/
     ├── autocomplete-input-wipe.test.mjs # Autocomplete input-wipe guard tests
     ├── departure-delay.test.mjs       # Departure delay detection tests
     ├── theme-toggle.test.mjs          # Theme toggle + storage guard tests
+    ├── theme-bootstrap.test.mjs       # Pre-paint theme bootstrap tests
     ├── options-autocomplete.test.mjs  # Options panel autocomplete tests
     ├── search-filtering.test.mjs      # Station search filtering tests
     ├── gps-dropdown-click.test.mjs    # GPS dropdown click delegation tests
     ├── codebase-sync.test.mjs          # CODEBASE.md sync-script tests
+    ├── csp-policy.test.mjs             # CSP policy regression tests
     ├── entur.norwegian.real.test.mjs  # Live-API Norwegian character check (manual)
+    ├── entur.mode-filter.real.test.mjs # Live-API mode-filter invariant check (manual)
     └── entur.storen.autocomplete.test.mjs # Live-API Storen ranking check (manual)
 ```
 
@@ -205,12 +210,13 @@ work/
 
 ### Core
 
-| Blueprint Component | Physical Path    |
-| ------------------- | ---------------- |
-| Entry point         | `src/index.html` |
-| Bootstrap           | `src/app.js`     |
-| Configuration       | `src/config.js`  |
-| Time utilities      | `src/time.js`    |
+| Blueprint Component | Physical Path            |
+| ------------------- | ------------------------ |
+| Entry point         | `src/index.html`         |
+| Bootstrap           | `src/app.js`             |
+| Theme bootstrap     | `src/theme-bootstrap.js` |
+| Configuration       | `src/config.js`          |
+| Time utilities      | `src/time.js`            |
 
 ### Application Logic (`src/app/`)
 
@@ -346,6 +352,7 @@ browser. DOM and `localStorage` are replaced by stubs inside each suite.
 | Entur query tests                 | `tests/entur.query.line.test.mjs`            |
 | Entur empty tests                 | `tests/entur.empty.test.mjs`                 |
 | Entur fetch tests                 | `tests/entur.fetch.test.mjs`                 |
+| No-filter client-side filtering   | `tests/entur.no-filter.test.mjs`             |
 | Entur lookup tests                | `tests/entur.lookup.test.mjs`                |
 | Entur Norwegian chars tests       | `tests/entur.norwegian.chars.test.mjs`       |
 | Entur Blindern autocomplete tests | `tests/entur.autocomplete.blindern.test.mjs` |
@@ -353,10 +360,12 @@ browser. DOM and `localStorage` are replaced by stubs inside each suite.
 | Autocomplete input-wipe tests     | `tests/autocomplete-input-wipe.test.mjs`     |
 | Departure delay tests             | `tests/departure-delay.test.mjs`             |
 | Theme toggle tests                | `tests/theme-toggle.test.mjs`                |
+| Theme bootstrap tests             | `tests/theme-bootstrap.test.mjs`             |
 | Options autocomplete tests        | `tests/options-autocomplete.test.mjs`        |
 | Search filtering tests            | `tests/search-filtering.test.mjs`            |
 | GPS dropdown click tests          | `tests/gps-dropdown-click.test.mjs`          |
 | Codebase sync script tests        | `tests/codebase-sync.test.mjs`               |
+| CSP policy regression tests       | `tests/csp-policy.test.mjs`                  |
 
 Manual checks hit the live Entur API and are not imported by `tests/run.mjs`.
 Run them by hand with `node tests/<file>`.
@@ -365,6 +374,7 @@ Run them by hand with `node tests/<file>`.
 | ------------------------- | ------------------------------------------ |
 | Norwegian live-API check  | `tests/entur.norwegian.real.test.mjs`      |
 | Storen ranking live check | `tests/entur.storen.autocomplete.test.mjs` |
+| Mode-filter live check    | `tests/entur.mode-filter.real.test.mjs`    |
 
 ### Scripts (`scripts/`)
 

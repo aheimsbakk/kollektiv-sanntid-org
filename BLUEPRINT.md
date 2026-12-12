@@ -59,7 +59,7 @@ The application runs entirely in the browser with no server component. If the ex
 ### Data Access Layer
 
 - **API Client Facade** — public entry point for all external data operations.
-- **Mode Mapper** — canonicalizes transport mode tokens from raw API responses into a consistent internal representation. Uses recursive scan for nested mode fields.
+- **Mode Mapper** — canonicalizes transport mode tokens from raw API responses into a consistent internal representation. The operating service's own mode resolves before the line's mode, so rail-replacement services are reported as the vehicle that operates them (bus, not rail) — the same field the API's mode filter matches on. Falls back to line mode, legacy journey fields, a line-code heuristic, and finally a recursive scan for nested mode fields.
 - **Response Parser** — transforms raw API response into normalized departure objects. Selects situation text by language priority and merges each situation into a single display string.
 - **Query Builder** — constructs GraphQL queries with multiple variant forms for API compatibility. Tries variants in sequence until one succeeds.
 - **HTTP Transport** — handles network requests with content-type detection. Abort support is provided by the caller (geocoder) using AbortController, not at the transport layer.
@@ -87,7 +87,7 @@ The application runs entirely in the browser with no server component. If the ex
 1. The application reads persisted settings from local storage, then checks URL parameters for a shared board configuration.
 2. On start and at each configured interval, the application calls the departure fetcher with the current station ID, count, and selected modes.
 3. The departure fetcher uses the query builder to construct a GraphQL query, sends it via the HTTP transport, and passes the response to the parser.
-4. The parser returns normalized departure objects. The fetcher applies client-side mode filtering.
+4. The parser returns normalized departure objects. The fetcher applies client-side mode filtering on the parsed mode when the server fell back to an unfiltered query.
 5. The render engine clears the departure list and builds new DOM nodes for each departure.
 6. A separate countdown ticker updates only the countdown part of the time cell every second without re-fetching. The clock part is written once at render time from the departure's expected time and stays static between fetches.
 7. On fetch failure, the application shows an error state and retains previously fetched data if available.
@@ -113,7 +113,8 @@ The application runs entirely in the browser with no server component. If the ex
 
 ### Entry Points
 
-- The application entry point is the HTML document, which loads a single bootstrap module.
+- The application entry point is the HTML document, which loads a theme bootstrap script and a single application bootstrap module.
+- The theme bootstrap script applies the stored (or system) theme to the document root before the first paint. It is a classic same-origin script, never a module, so the parser blocks on it and it cannot be deferred.
 - The bootstrap module initializes the language system, theme, DOM structure, and starts the fetch loop.
 - The service worker is the PWA entry point, handling cache installation and fetch routing.
 
@@ -239,7 +240,7 @@ Each schema is stored under a key in persistent client storage:
 - No user data is logged. Console output uses `warn` for recoverable failures and `error` for unexpected errors.
 - All external API calls use the browser's native fetch with abort support.
 - Every external request is bounded by a client-side timeout. A hung request cannot freeze the refresh loop.
-- The page declares a Content-Security-Policy meta tag. Inline scripts are permitted only by SHA-256 hash. Editing the inline bootstrap script requires regenerating the hash, or the browser blocks the script.
+- The page declares a Content-Security-Policy meta tag. There are no inline scripts: the pre-paint theme bootstrap is an external same-origin file covered by `script-src 'self'`. A test forbids inline `<script>` elements in the entry document, so a CSP hash can never go stale.
 - Shared URLs contain only station identifiers and user-selected settings. No personal data is encoded.
 
 ## Hosting and Publication

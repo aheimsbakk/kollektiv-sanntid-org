@@ -278,16 +278,17 @@ function makeListEl(cellCount = 1) {
 
 // ── Test 4: variant memory — the last good variant is tried first ────────────
 {
-  // Phase A: every query shape except the base no-filter variant is rejected
-  // with a GraphQL errors array. The walk must therefore step past whatever
-  // variant memory holds (an extended variant in the shared runner, or null
-  // in a standalone run) and land on the base no-filter query.
+  // Phase A: every filtered query shape is rejected with a GraphQL errors
+  // array. The walk must therefore step past whatever variant memory holds
+  // (an extended variant in the shared runner, or null in a standalone run)
+  // and land on an unfiltered variant. Unfiltered variants carry the mode
+  // fields (transportSubmode) so the client-side filter has parsed mode
+  // data — see src/entur/query.js buildVariants.
   fetchCalls = [];
   fetchImpl = async (url, opts) => {
     const query = JSON.parse(opts.body).query;
-    const isBaseNoFilter =
-      !query.includes('whiteListedModes') && !query.includes('transportSubmode');
-    if (!isBaseNoFilter) {
+    const isNoFilter = !query.includes('whiteListedModes');
+    if (!isNoFilter) {
       return {
         ok: true,
         headers: { get: () => 'application/json' },
@@ -305,8 +306,11 @@ function makeListEl(cellCount = 1) {
   const phaseA = fetchCalls.length;
   assert.ok(phaseA >= 2, `phase A should walk past rejected variants (got ${phaseA})`);
   const lastQueryA = JSON.parse(fetchCalls[phaseA - 1].opts.body).query;
-  assert.ok(!lastQueryA.includes('transportSubmode'), 'phase A ends on a base variant');
   assert.ok(!lastQueryA.includes('whiteListedModes'), 'phase A ends on the no-filter variant');
+  assert.ok(
+    lastQueryA.includes('transportSubmode'),
+    'the unfiltered variant carries the mode fields for client-side filtering'
+  );
 
   // Phase B: memory kicks in — the working variant is tried first, one request.
   fetchCalls = [];
