@@ -6,6 +6,7 @@
  */
 
 import { getContentType, fetchWithTimeout } from './http.js';
+import { DEFAULTS } from '../config.js';
 
 /**
  * Look up the NSR stop-place ID for a station by name using the Entur geocoder.
@@ -20,7 +21,7 @@ import { getContentType, fetchWithTimeout } from './http.js';
  */
 export async function lookupStopId({
   stationName,
-  clientName = 'personal-js-app',
+  clientName = DEFAULTS.CLIENT_NAME,
   fetchFn = fetch,
   geocodeUrl = 'https://api.entur.io/geocoder/v1/autocomplete',
 }) {
@@ -39,7 +40,7 @@ export async function lookupStopId({
     const j = await r.json();
     return j?.features?.[0]?.properties?.id ?? null;
   } catch (err) {
-    console.warn('[geocoder] Failed to parse reverse-geocode response', err);
+    console.warn('[geocoder] Failed to parse autocomplete response', err);
     return null;
   }
 }
@@ -66,13 +67,13 @@ export async function lookupStopId({
  * @param {string}        [opts.clientName]
  * @param {string}        [opts.geocodeUrl]
  * @param {AbortSignal}   [opts.signal]      - Optional AbortSignal to cancel the fetch
- * @returns {Promise<Array<{ id: string|null, title: string, raw: Object }>>}
+ * @returns {Promise<Array<{ id: string|null, title: string, name: string, lat: number|null, lon: number|null, raw: Object }>>}
  */
 export async function searchStations({
   text,
   limit = 5,
   fetchFn = fetch,
-  clientName = 'personal-js-app',
+  clientName = DEFAULTS.CLIENT_NAME,
   geocodeUrl = 'https://api.entur.io/geocoder/v1/autocomplete',
   signal = undefined,
 }) {

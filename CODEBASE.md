@@ -80,7 +80,7 @@ work/
 ├── src/                               # Application source
 │   ├── index.html                     # Entry point HTML
 │   ├── app.js                         # Bootstrap: imports, wires DOMContentLoaded, BFCache teardown
-│   ├── config.js                      # All constants: VERSION, DEFAULTS, MODE_GRID, MODE_ORDER, API_TIMEOUT_MS, REALTIME_INDICATORS, DELAY_THRESHOLD_MS, TRANSPORT_MODE_EMOJIS, UI_EMOJIS, PLATFORM_SYMBOLS, PLATFORM_SYMBOL_RULES, DEPARTURE_LINE_TEMPLATE, DEPARTURE_TIME_TEMPLATE, GPS_MAX_RESULTS, SCROLL_MORE, etc.
+│   ├── config.js                      # All constants: VERSION, DEFAULTS, SETTINGS_LIMITS, MODE_GRID, MODE_ORDER, API_TIMEOUT_MS, REALTIME_INDICATORS, DELAY_THRESHOLD_MS, TRANSPORT_MODE_EMOJIS, UI_EMOJIS, PLATFORM_SYMBOLS, PLATFORM_SYMBOL_RULES, DEPARTURE_LINE_TEMPLATE, DEPARTURE_TIME_TEMPLATE, GPS_MAX_RESULTS, SCROLL_MORE, etc.
 │   ├── time.js                        # Pure utilities: isoToEpochMs, formatCountdown, formatClock
 │   ├── i18n.js                        # Backward-compat shim → re-exports from i18n/index.js
 │   ├── style.css                      # CSS @import manifest (no rules)
@@ -92,7 +92,7 @@ work/
 │   │   ├── settings.js                # localStorage load/save, applyTextSize
 │   │   ├── url-import.js              # Decode ?b=/ ?board= params, clean URL
 │   │   ├── render.js                  # renderDepartures (clear + populate list)
-│   │   ├── fetch-loop.js              # doRefresh, startRefreshLoop, stopRefreshLoop, tickCountdowns (error state), visibilitychange wake-up
+│   │   ├── fetch-loop.js              # doRefresh (success flag), startRefreshLoop, stopRefreshLoop, tickCountdowns (error state), visibilitychange wake-up
 │   │   ├── handlers.js                # handleStationSelect, handleGpsStationSelect, handleFavoriteToggle, onApplySettings, onLanguageChange
 │   │   ├── action-bar.js              # Share + theme + settings buttons, settings-bar container
 │   │   ├── gps-bar.js                 # GPS bar builder: compass + OSM button, share button placement
@@ -142,7 +142,6 @@ work/
 │   └── ui/                            # UI component modules
 │       ├── ui.js                      # createBoardElements, updateFavoriteButton, clearList (+ updateFooterTranslations re-export)
 │       ├── departure.js               # isDepartureDelayed, createDepartureNode, updateDepartureCountdown
-│       ├── header.js                  # createHeaderToggle (minimal wrapper)
 │       ├── options.js                 # Re-export shim → ./options/index.js
 │       ├── share-button.js            # encodeSettings, decodeSettings, createShareButton
 │       ├── station-dropdown.js        # createStationDropdown + backward-compat re-exports of station-storage.js
@@ -154,7 +153,7 @@ work/
 │       ├── gps-dropdown.js            # createGpsButton (compass + dropdown, geolocation, destroy)
 │       └── options/                   # Options panel sub-modules
 │           ├── index.js               # createOptionsPanel orchestrator (assemble, change tracking)
-│           ├── settings-store.js      # saveSettings, validateOptions, diffOptions
+│           ├── settings-store.js      # validateOptions, diffOptions
 │           ├── transport-modes.js     # createModesSection (checkbox table, toggle-all, debounced apply)
 │           ├── station-autocomplete.js # createStationAutocomplete (debounced search, keyboard nav, blur auto-select, _explicitSelection)
 │           ├── autocomplete-candidates.js # createCandidateList (candidate button rendering, pure DOM builder)
@@ -258,7 +257,6 @@ work/
 | ------------------------- | ------------------------------------------- |
 | Board element factory     | `src/ui/ui.js`                              |
 | Departure component       | `src/ui/departure.js`                       |
-| Header controls           | `src/ui/header.js`                          |
 | Options panel shim        | `src/ui/options.js`                         |
 | Share button              | `src/ui/share-button.js`                    |
 | Station dropdown          | `src/ui/station-dropdown.js`                |
@@ -331,6 +329,7 @@ browser. DOM and `localStorage` are replaced by stubs inside each suite.
 | Share button tests                | `tests/share-button-reset.test.mjs`          |
 | Share link tests                  | `tests/share-link.test.mjs`                  |
 | Share GPS tests                   | `tests/share-gps.test.mjs`                   |
+| Settings limits tests             | `tests/settings-limits.test.mjs`             |
 | Favorites tests                   | `tests/favorites.test.mjs`                   |
 | Favorites GPS tests               | `tests/favorites-gps.test.mjs`               |
 | Remove favorites tests            | `tests/remove-favorites.test.mjs`            |
@@ -438,7 +437,6 @@ src/app.js
 │   └── src/ui/footer.js
 │       ├── src/i18n.js
 │       └── src/config.js
-├── src/ui/header.js
 ├── src/ui/options/index.js
 │   ├── src/i18n.js
 │   ├── src/config.js

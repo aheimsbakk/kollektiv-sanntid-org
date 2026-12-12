@@ -79,9 +79,12 @@ export function getEffectiveNumDepartures() {
  * Resets ticksUntilRefresh to the current FETCH_INTERVAL when complete.
  *
  * @param {HTMLElement} listEl - The departure list container
+ * @returns {Promise<boolean>} true when fresh data was rendered; false when a
+ *   refresh is already in flight or the fetch failed. Callers that advance
+ *   state based on fetched data (e.g. progressive loading) must check this.
  */
 export async function doRefresh(listEl) {
-  if (fetchInFlight) return;
+  if (fetchInFlight) return false;
   fetchInFlight = true;
   // Snapshot all DEFAULTS values before the first await to prevent a TOCTOU
   // race: another module (e.g. the user changes station) can mutate DEFAULTS
@@ -115,12 +118,14 @@ export async function doRefresh(listEl) {
     renderDepartures(listEl, fresh);
     data = fresh;
     lastRefreshFailed = false;
+    return true;
   } catch (err) {
     console.warn('Refresh failed', err);
     // Keep the previously rendered list (stale data beats an empty board),
     // but flag the failure so the status chip stops pretending everything
     // is fresh until the next successful fetch.
     lastRefreshFailed = true;
+    return false;
   } finally {
     // Always reset the countdown after a fetch attempt so the next cycle
     // starts cleanly from the full interval, regardless of success/failure.
@@ -208,15 +213,30 @@ export function tickCountdowns(listEl, statusEl) {
   // Update the header status chip with the tick-accurate seconds until refresh.
   // While the last fetch failed, show the error message instead — the countdown
   // would misrepresent stale data as fresh. The class drives the error colour.
+  //
+  // Accessibility: the chip becomes a polite live region only while the error
+  // state is active, so the failure is announced once. Text is only written
+  // when it actually changes, so the per-second countdown ticks never
+  // re-announce and the DOM is not churned every second.
   if (statusEl) {
     if (lastRefreshFailed) {
-      statusEl.textContent = t('error');
+      if (!statusEl.hasAttribute('aria-live')) {
+        statusEl.setAttribute('aria-live', 'polite');
+      }
+      const errMsg = t('error');
+      if (statusEl.textContent !== errMsg) statusEl.textContent = errMsg;
       statusEl.classList.add('status-chip--error');
     } else {
       statusEl.classList.remove('status-chip--error');
+      // Drop the live region BEFORE writing the recovery text: the countdown
+      // must not be announced every second.
+      if (statusEl.hasAttribute('aria-live')) {
+        statusEl.removeAttribute('aria-live');
+      }
       // ticksUntilRefresh is always an integer already — no ceil/floor needed.
       const secLeft = Math.max(0, ticksUntilRefresh);
-      statusEl.textContent = `${t('updatingIn')} ${secLeft}${t('seconds')}`;
+      const msg = `${t('updatingIn')} ${secLeft}${t('seconds')}`;
+      if (statusEl.textContent !== msg) statusEl.textContent = msg;
     }
   }
 }

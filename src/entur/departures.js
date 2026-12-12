@@ -9,6 +9,7 @@
 import { buildQuery, buildVariants } from './query.js';
 import { postAndParse, HttpError } from './http.js';
 import { parseEnturResponse } from './parser.js';
+import { DEFAULTS } from '../config.js';
 
 /**
  * Name of the last variant that returned a valid payload. Tried first on the
@@ -77,7 +78,7 @@ export async function fetchDepartures({
   modes = ['bus'],
   lang = 'en',
   apiUrl = 'https://api.entur.io/journey-planner/v3/graphql',
-  clientName = 'personal-js-app',
+  clientName = DEFAULTS.CLIENT_NAME,
   fetchFn = fetch,
 }) {
   if (!stopId) throw new Error('stopId required');

@@ -17,7 +17,7 @@ export function createBoardElements(stationName, onStationSelect, onFavoriteTogg
   list.className = 'departures';
   const headerWrap = document.createElement('div');
   headerWrap.className = 'header-wrap';
-  // header-left stacks title and status vertically; header-controls (gear) live to the right
+  // header-left stacks title and status vertically
   const headerLeft = document.createElement('div');
   headerLeft.className = 'header-left';
 
@@ -48,8 +48,6 @@ export function createBoardElements(stationName, onStationSelect, onFavoriteTogg
   const footer = createFooter();
 
   el.append(headerWrap, list);
-  // expose header-wrap for other modules to attach controls
-  el.headerWrap = headerWrap;
   // expose station dropdown for updating
   el.stationDropdown = stationDropdown;
   return { el, list, status, footer, stationDropdown, favoriteBtn };

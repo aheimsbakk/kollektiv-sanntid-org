@@ -269,4 +269,31 @@ const { getRecentStations, addRecentStation } = await import('../src/ui/station-
   assert.ok(!encoded.includes('='), 'Should not contain =');
 }
 
+// Test 8: Out-of-range legacy values are clamped into the shared limits
+// (SETTINGS_LIMITS), not dropped — a link built under different limits still
+// applies a valid setting.
+{
+  const legacy = ['Oslo S', 'NSR:StopPlace:59872', ['bus'], 150, 900, 'large', 'no'];
+  const json = JSON.stringify(legacy);
+  let binary = '';
+  for (const b of new TextEncoder().encode(json)) binary += String.fromCharCode(b);
+  const encoded = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+  const decoded = decodeSettings(encoded);
+  assert.ok(decoded, 'Over-limit link should decode');
+  assert.equal(decoded.numDepartures, 100, 'Departure count clamps to the max limit');
+  assert.equal(decoded.fetchInterval, 600, 'Fetch interval clamps to the max limit');
+
+  const under = ['Oslo S', 'NSR:StopPlace:59872', ['bus'], 0, 5, 'large', 'no'];
+  const underJson = JSON.stringify(under);
+  let underBinary = '';
+  for (const b of new TextEncoder().encode(underJson)) underBinary += String.fromCharCode(b);
+  const underEncoded = btoa(underBinary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+  const underDecoded = decodeSettings(underEncoded);
+  assert.ok(underDecoded, 'Under-limit link should decode');
+  assert.equal(underDecoded.numDepartures, 1, 'Departure count clamps to the min limit');
+  assert.equal(underDecoded.fetchInterval, 20, 'Fetch interval clamps to the min limit');
+}
+
 console.log('share-link.test.mjs OK');

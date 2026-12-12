@@ -48,12 +48,12 @@ The application runs entirely in the browser with no server component. If the ex
 
 ### Application Logic Layer
 
-- **Settings Persistence** — loads and saves application settings to local storage. Two modules manage the same storage key: one for global bootstrap state (`src/app/settings.js`) and one for the options panel (`src/ui/options/settings-store.js`). Applies text size to the root element.
+- **Settings Persistence** — loads and saves application settings to local storage. One module owns the settings storage key (`src/app/settings.js`); every write path — bootstrap, options-panel apply, and station selection — goes through it. The options panel validates its input and triggers apply through the handler registry, which persists via the owner. Applies text size to the root element.
 - **URL Import** — decodes shared board configuration from URL parameters, applies settings, and cleans the URL.
 - **Render Engine** — clears and populates the departure list. Maintains references to text nodes for efficient countdown updates.
-- **Fetch Loop** — unified interval that drives departure countdowns and triggers API refreshes. Tracks elapsed time to avoid drift. Handles page visibility changes to detect stale data after OS sleep.
+- **Fetch Loop** — unified interval that drives departure countdowns and triggers API refreshes. Tracks elapsed time to avoid drift. Handles page visibility changes to detect stale data after OS sleep. Every refresh reports success or failure to its caller; a refresh skipped because another is in flight also reports failure.
 - **Handler Registry** — dispatches user actions: station selection, GPS station selection, favorite toggle, settings apply, language change. Resets progressive load state on station or settings change.
-- **Progressive Loader** — handles pull-to-load-more gesture detection, Fibonacci-based count progression, and threshold-based load triggering.
+- **Progressive Loader** — handles pull-to-load-more gesture detection, Fibonacci-based count progression, and threshold-based load triggering. The temporary count advances only when the extra fetch reports success.
 - **Service Worker Updater** — registers the service worker, monitors for updates, displays countdown toast, triggers reload on update activation.
 
 ### Data Access Layer
@@ -80,7 +80,7 @@ The application runs entirely in the browser with no server component. If the ex
 
 ### Configuration
 
-- All configurable constants in a single module: version, app name, defaults (station, departure count, fetch interval, transport modes, client name, API URL, GitHub URL, coordinates), default favorite, all transport modes list, mode grid layout, realtime indicators, delay threshold, transport mode emojis, UI button emojis, cancellation wrapper, platform symbols and symbol selection rules, departure line template, departure time cell template (time and countdown placeholders with a literal separator), GPS search parameters (max results, search radius), GPS dropdown item template, favorites dropdown item template, station dropdown arrow symbols, scroll-more tuning parameters (scroll steps, pull threshold, wheel threshold, debounce, symbols), API request timeout, canonical mode display order.
+- All configurable constants in a single module: version, app name, defaults (station, departure count, fetch interval, transport modes, client name, API URL, GitHub URL, coordinates), default favorite, shared settings numeric limits (departure count and fetch interval bounds), all transport modes list, mode grid layout, realtime indicators, delay threshold, transport mode emojis, UI button emojis, platform symbols and symbol selection rules, departure line template, departure time cell template (time and countdown placeholders with a literal separator), GPS search parameters (max results, search radius), GPS dropdown item template, favorites dropdown item template, station dropdown arrow symbols, scroll-more tuning parameters (scroll steps, pull threshold, wheel threshold, debounce, symbols), API request timeout, canonical mode display order.
 
 ## Data Flow
 
@@ -99,7 +99,7 @@ The application runs entirely in the browser with no server component. If the ex
 - **Settings** — station name, station ID, departure count, selected transport modes, text size, fetch interval, latitude, longitude. Persisted to local storage.
 - **Language** — current locale code. Persisted to local storage.
 - **Theme** — light, auto (system preference), or dark. Persisted to local storage.
-- **Favorites** — ordered list of saved stations stored as a single unified list. Each entry has name, ID, modes, and coordinates. The list is ordered by recency and truncated to the configured maximum. Persisted to local storage.
+- **Favorites** — ordered list of saved stations stored as a single unified list. Each entry has name, ID, modes, and coordinates. The list is ordered by recency and truncated to the configured maximum. Persisted to local storage. Entries also store the per-station departure count, text size, fetch interval, and language for future use; restoring them when a favorite is selected is not implemented.
 - **Departure Data** — last successfully fetched departure array. Used as fallback on network failure during the next fetch cycle.
 - **Progressive Load Count** — temporary count used by the pull-to-load-more feature. Resets on station change, settings change, or reload.
 

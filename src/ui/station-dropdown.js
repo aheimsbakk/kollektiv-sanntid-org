@@ -69,6 +69,8 @@ export function createStationDropdown(currentStationName, onStationSelect) {
   const menu = document.createElement('div');
   menu.className = 'station-dropdown-menu';
   menu.setAttribute('role', 'listbox');
+  menu.id = 'station-dropdown-menu';
+  titleBtn.setAttribute('aria-controls', menu.id);
 
   let isOpen = false;
   let selectedIndex = -1;
@@ -112,6 +114,8 @@ export function createStationDropdown(currentStationName, onStationSelect) {
       item.dataset.lat = typeof station.lat === 'number' ? String(station.lat) : '';
       item.dataset.lon = typeof station.lon === 'number' ? String(station.lon) : '';
       item.dataset.index = index;
+      // Stable id so aria-activedescendant can reference the highlighted option
+      item.id = 'station-item-' + index;
 
       item.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -148,6 +152,7 @@ export function createStationDropdown(currentStationName, onStationSelect) {
     isOpen = false;
     menu.classList.remove('open');
     titleBtn.setAttribute('aria-expanded', 'false');
+    titleBtn.removeAttribute('aria-activedescendant');
     arrow.textContent = ' ' + STATION_DROPDOWN.ARROW_COLLAPSED;
     selectedIndex = -1;
 
@@ -213,7 +218,8 @@ export function createStationDropdown(currentStationName, onStationSelect) {
     }
   }
 
-  // Update visual selection
+  // Update visual selection and keep aria-activedescendant in sync so screen
+  // readers announce the highlighted option.
   function updateSelection(items) {
     items.forEach((item, index) => {
       if (index === selectedIndex) {
@@ -223,6 +229,12 @@ export function createStationDropdown(currentStationName, onStationSelect) {
         item.classList.remove('selected');
       }
     });
+    const active = items[selectedIndex];
+    if (active) {
+      titleBtn.setAttribute('aria-activedescendant', active.id);
+    } else {
+      titleBtn.removeAttribute('aria-activedescendant');
+    }
   }
 
   // Update station title with optional transport mode icons

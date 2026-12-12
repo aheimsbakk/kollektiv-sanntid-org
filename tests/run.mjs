@@ -56,6 +56,7 @@ const suites = [
   './osm-button.test.mjs',
   './favorites-gps.test.mjs',
   './share-gps.test.mjs',
+  './settings-limits.test.mjs',
 ];
 
 let failedSuites = 0;

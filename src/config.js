@@ -1,6 +1,6 @@
 // Version is defined here and in src/sw.js (service worker)
 // Both must be kept in sync - use scripts/bump-version.sh to update both
-export const VERSION = '1.43.0';
+export const VERSION = '1.44.0';
 
 // Brand name used in the options panel title and HTML <title>.
 // Intentionally not translated — this is a proper name.
@@ -22,10 +22,21 @@ export const DEFAULTS = {
   GITHUB_URL: 'https://github.com/aheimsbakk/kollektiv-sanntid-org/#kollektivsanntidorg',
 };
 
-// Default favorite station encoded as base64 share link (minimal 3-element format)
+// Default favorite station encoded as base64 share link
+// (5-element format: [name, stopId, modes, lat, lon]).
 // Used when user has no favorites stored. Set to null to disable.
 export const DEFAULT_FAVORITE =
   'WyJPc2xvIFMiLCJOU1I6U3RvcFBsYWNlOjU5ODcyIixbInRyYW0iLCJidXMiLCJtZXRybyIsImNvYWNoIiwicmFpbCIsIndhdGVyIl0sNTkuOTEwMzU3LDEwLjc1MzA1MV0';
+
+// Shared numeric limits for user-settable settings. One source of truth for
+// the options panel inputs, the storage loader, and the share-link decoder,
+// so a value accepted in one path is never silently rejected in another.
+export const SETTINGS_LIMITS = {
+  NUM_DEPARTURES_MIN: 1,
+  NUM_DEPARTURES_MAX: 100,
+  FETCH_INTERVAL_MIN: 20,
+  FETCH_INTERVAL_MAX: 600,
+};
 
 // Immutable list of all transport modes for fallback when no modes are selected
 export const ALL_TRANSPORT_MODES = ['bus', 'tram', 'metro', 'rail', 'water', 'coach'];
@@ -178,12 +189,12 @@ export const GPS_SEARCH_RADIUS_KM = 2; // search radius for Entur Geocoder (boun
 //   {modes}     - Transport mode emojis (e.g. "🚇🚌"), empty string when unknown
 //   {distance}  - Distance from current position with unit (e.g. "186m"), empty string when unavailable
 //
-// Post-processing collapses repeated spaces and strips a trailing separator when
-// {distance} is absent, so "{name} {modes} · {distance}" stays clean in all cases.
+// Post-processing collapses repeated spaces, so the line stays clean in all
+// cases, including when {modes} or {distance} is empty.
 //
 // Examples:
-//   '{name} {modes} · {distance}'     — default: "Bergkrystallen 🚇🚌 · 186m"
-//   '{distance} · {name} {modes}'     — distance first: "186m · Bergkrystallen 🚇🚌"
+//   '{name} 🏃‍➡️ {distance} {modes}'  — current: "Bergkrystallen 🏃‍➡️ 186m 🚇🚌"
+//   '{name} {modes} · {distance}'     — "Bergkrystallen 🚇🚌 · 186m"
 //   '{modes} {name} ({distance})'     — parenthesised distance: "🚇🚌 Bergkrystallen (186m)"
 export const GPS_STOP_LINE_TEMPLATE = '{name} 🏃‍➡️ {distance} {modes}';
 

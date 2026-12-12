@@ -4,12 +4,22 @@
 // state. Split out of station-autocomplete.js (RULES §16). Search debouncing,
 // input wiring, and selection side effects stay in that module.
 
+/** Stable DOM id of the floating candidate list (input's aria-controls target). */
+export const CANDIDATE_LIST_ID = 'station-autocomplete-list';
+
+/** Build the DOM id of the candidate button at the given index. */
+export function candidateId(idx) {
+  return 'station-candidate-' + idx;
+}
+
 /**
  * Create the candidate list controller.
  *
  * @param {Object} opts
  * @param {HTMLElement} opts.acWrap   - Container the list is mounted into
  * @param {Function}    opts.onSelect - Called with the candidate index on mousedown
+ * @param {Function}    [opts.onHighlightChange] - Called with the highlighted
+ *   index (-1 when none) so the input can keep aria-activedescendant in sync
  * @returns {{
  *   render: (candidates: Array<Object>) => boolean,
  *   clear: () => void,
@@ -22,14 +32,21 @@
  *   destroy: () => void,
  * }}
  */
-export function createCandidateList({ acWrap, onSelect }) {
+export function createCandidateList({ acWrap, onSelect, onHighlightChange }) {
   let listEl = null;
   let candidates = [];
   let highlighted = -1;
 
+  /** Tell the input which option is highlighted (-1 = none). */
+  function notifyHighlight(index) {
+    if (typeof onHighlightChange === 'function') onHighlightChange(index);
+  }
+
   function buildButton(c, idx) {
     const btn = document.createElement('button');
     btn.type = 'button';
+    // Stable id so aria-activedescendant can reference the highlighted option
+    btn.id = candidateId(idx);
     // Render bare name at full opacity; locality suffix (e.g. ", Oslo") dimmed
     const name = c.name || c.title || '';
     const suffix =
@@ -63,6 +80,7 @@ export function createCandidateList({ acWrap, onSelect }) {
       btn.classList.add('highlighted');
       btn.scrollIntoView({ block: 'nearest' });
     }
+    notifyHighlight(index);
   }
 
   /**
@@ -82,7 +100,7 @@ export function createCandidateList({ acWrap, onSelect }) {
     if (!listEl) {
       listEl = document.createElement('div');
       listEl.className = 'station-autocomplete-list';
-      listEl.id = 'station-autocomplete-list';
+      listEl.id = CANDIDATE_LIST_ID;
       listEl.setAttribute('role', 'listbox');
       acWrap.appendChild(listEl);
     }
@@ -90,6 +108,7 @@ export function createCandidateList({ acWrap, onSelect }) {
     candidates.forEach((c, idx) => listEl.appendChild(buildButton(c, idx)));
     highlighted = -1;
     listEl.classList.add('open');
+    notifyHighlight(-1);
     return true;
   }
 
@@ -98,11 +117,14 @@ export function createCandidateList({ acWrap, onSelect }) {
     try {
       if (listEl && listEl.parentElement) listEl.parentElement.removeChild(listEl);
     } catch (e) {
-      /* ignore detach failures — the list is being discarded anyway */
+      // The list is being discarded anyway; a detach failure leaves an
+      // orphaned node but must not break the clear.
+      console.warn('[autocomplete] failed to detach candidate list', e);
     }
     listEl = null;
     candidates = [];
     highlighted = -1;
+    notifyHighlight(-1);
   }
 
   /**

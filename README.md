@@ -32,7 +32,7 @@ Your favorites list stores up to 8 stations with all their settings. The most re
 
 To remove a station from favorites, click the red heart ❤️ on the departure board while viewing that station — it will be removed immediately.
 
-If you have no favorites yet, the app pre-seeds **Jernbanetorget, Oslo** as a starting point so the board is never empty on first use.
+If you have no favorites yet, the app pre-seeds **Oslo S** (Oslo's main station) as a starting point so the board is never empty on first use.
 
 ### Sharing Your Board
 
@@ -143,6 +143,8 @@ Departure data is provided by [Entur](https://entur.no/). The footer displays a 
 ### Languages Supported
 
 English, Norwegian, German, Spanish, Italian, Greek, Persian, Hindi, Icelandic, Ukrainian, French, Polish
+
+Persian text is displayed in a left-to-right layout; full right-to-left layout support is a planned future improvement.
 
 ### Browser Requirements
 

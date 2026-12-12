@@ -8,7 +8,7 @@
  * `modes` array extracted from whichever Pelias property carries mode data.
  */
 
-import { ALL_TRANSPORT_MODES } from '../config.js';
+import { ALL_TRANSPORT_MODES, DEFAULTS } from '../config.js';
 import { fetchWithTimeout } from './http.js';
 
 const GEOCODE_REVERSE_URL = 'https://api.entur.io/geocoder/v1/reverse';
@@ -98,7 +98,7 @@ export async function fetchNearbyStops({
   lon,
   maxResults = 7,
   radiusKm = 2,
-  clientName = 'personal-js-app',
+  clientName = DEFAULTS.CLIENT_NAME,
   fetchFn = fetch,
   geocodeUrl = GEOCODE_REVERSE_URL,
 }) {

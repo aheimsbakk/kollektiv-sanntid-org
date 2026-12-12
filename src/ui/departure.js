@@ -79,7 +79,7 @@ export function createDepartureNode(item) {
   // The parser (entur/parser.js → entur/modes.js) always sets item.mode on
   // departures from fetchDepartures. Prefer item.mode, fall back to
   // item.transportMode. The old recursive raw-scan fallback was dead code for
-  // the normal data path and has been removed (ANALYZE.md issue #10).
+  // the normal data path and has been removed.
   const mode = (item && (item.mode || item.transportMode)) || null;
 
   // render emoji inline with destination text so it wraps naturally on small screens

@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.44.0] - 2026-12-12
+
+- **why:** Implement the decisions from the 2026-12-12 independent codebase analysis: shared settings bounds, honest refresh signalling, a single settings writer, dropdown accessibility, and removal of dead header-gear code
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** audit-followup, settings, a11y, refactor, docs
+
+### Added
+
+- Shared `SETTINGS_LIMITS` bounds in `src/config.js` (1–100 departures, 20–600 s interval); the options panel, storage loader, and share-link decoder all enforce them (`src/app/settings.js`, `src/ui/options/settings-store.js`, `src/ui/share-button.js`)
+- `aria-activedescendant` keyboard highlighting with option ids on the station, GPS, and autocomplete dropdowns; the status chip announces fetch errors through a scoped live region (`src/ui/station-dropdown.js`, `src/ui/gps-dropdown.js`, `src/ui/options/autocomplete-candidates.js`, `src/app/fetch-loop.js`)
+- `prefers-reduced-motion` support and `document.documentElement.lang` sync with the UI language (`src/css/base.css`, `src/app.js`, `src/app/handlers.js`)
+- Regression suite `tests/settings-limits.test.mjs`; legacy clamping tests in `tests/share-link.test.mjs`
+
+### Changed
+
+- `doRefresh` returns a success flag; scroll-more advances its count only when new data was rendered (`src/app/fetch-loop.js`, `src/app/scroll-more.js`)
+- Settings persistence consolidated: `src/app/settings.js` is the sole writer of `departure:settings`; the options panel persists via `onApplySettings`; `src/app/url-import.js` routes language through `setLanguage()`
+- GPS dropdown invalidates in-flight geolocation on close and destroy, so late callbacks cannot reopen the dropdown (`src/ui/gps-dropdown.js`)
+- `pagehide` teardown now destroys the options panel and the theme media-query listener (`src/app.js`)
+- Rewrote `docs/share_url_encoding.md` for the current 5-element format; README first-run station corrected to Oslo S
+
+### Fixed
+
+- Status chip text is only rewritten when it changes, ending per-second DOM churn and screen-reader spam (`src/app/fetch-loop.js`)
+- Service worker no longer lists the deleted `src/ui/header.js` in its asset cache — a stale entry would fail the whole install (`src/sw.js`)
+- Legacy share links clamp out-of-range values into the shared bounds instead of dropping them
+- Empty catch blocks replaced with warnings or feature detection (`src/app/sw-updater.js`, `src/ui/options/panel-lifecycle.js`, and others)
+
+### Removed
+
+- Dead header gear button: `src/ui/header.js`, its wiring in `src/app.js`, and the `.header-controls`/`.header-right` rules (`src/css/header.css`)
+- Duplicate settings writer `saveSettings` in `src/ui/options/settings-store.js`
+
 ## [1.43.0] - 2026-12-12
 
 - **why:** Code audit found the board could mislead users (false share success, storage crashes), hung network requests could stall the loop, and seven test suites could not fail against the real modules

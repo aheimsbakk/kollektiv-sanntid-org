@@ -1,8 +1,8 @@
 // options/index.js — orchestrator: assembles the options panel from focused sub-modules
 // Public API is identical to the former monolithic options.js.
 import { t } from '../../i18n.js';
-import { APP_NAME } from '../../config.js';
-import { saveSettings, validateOptions, diffOptions } from './settings-store.js';
+import { APP_NAME, SETTINGS_LIMITS } from '../../config.js';
+import { validateOptions, diffOptions } from './settings-store.js';
 import { createModesSection } from './transport-modes.js';
 import { createStationAutocomplete } from './station-autocomplete.js';
 import { createLanguageSwitcher } from './language-switcher.js';
@@ -44,7 +44,8 @@ export function createOptionsPanel(defaults, onApply, onLanguageChange) {
   lblNum.textContent = t('numberOfDepartures');
   const inpNum = document.createElement('input');
   inpNum.type = 'number';
-  inpNum.min = 1;
+  inpNum.min = SETTINGS_LIMITS.NUM_DEPARTURES_MIN;
+  inpNum.max = SETTINGS_LIMITS.NUM_DEPARTURES_MAX;
   inpNum.value = defaults.NUM_DEPARTURES || 2;
   rowNum.append(lblNum, inpNum);
 
@@ -55,7 +56,8 @@ export function createOptionsPanel(defaults, onApply, onLanguageChange) {
   lblInt.textContent = t('fetchInterval');
   const inpInt = document.createElement('input');
   inpInt.type = 'number';
-  inpInt.min = 20;
+  inpInt.min = SETTINGS_LIMITS.FETCH_INTERVAL_MIN;
+  inpInt.max = SETTINGS_LIMITS.FETCH_INTERVAL_MAX;
   inpInt.value = defaults.FETCH_INTERVAL || 60;
   rowInt.append(lblInt, inpInt);
 
@@ -156,17 +158,28 @@ export function createOptionsPanel(defaults, onApply, onLanguageChange) {
     };
     const newOpts = validateOptions(raw, defaults);
 
-    // Clamp displayed values to validated minimums
-    if (Number(inpNum.value) < 1) inpNum.value = newOpts.NUM_DEPARTURES;
-    if (Number(inpInt.value) < 20) inpInt.value = newOpts.FETCH_INTERVAL;
+    // Sync displayed values with the validated (clamped) bounds
+    if (
+      Number(inpNum.value) < SETTINGS_LIMITS.NUM_DEPARTURES_MIN ||
+      Number(inpNum.value) > SETTINGS_LIMITS.NUM_DEPARTURES_MAX
+    ) {
+      inpNum.value = newOpts.NUM_DEPARTURES;
+    }
+    if (
+      Number(inpInt.value) < SETTINGS_LIMITS.FETCH_INTERVAL_MIN ||
+      Number(inpInt.value) > SETTINGS_LIMITS.FETCH_INTERVAL_MAX
+    ) {
+      inpInt.value = newOpts.FETCH_INTERVAL;
+    }
 
     if (diffOptions(newOpts, initialValues)) {
       try {
+        // onApplySettings (app layer) mutates DEFAULTS and persists through
+        // the settings owner module — this UI module never writes storage.
         onApply && onApply(newOpts);
       } catch (e) {
         console.warn('onApply failed', e);
       }
-      saveSettings(newOpts);
       initialValues = {
         STATION_NAME: newOpts.STATION_NAME,
         STOP_ID: newOpts.STOP_ID,
@@ -180,6 +193,24 @@ export function createOptionsPanel(defaults, onApply, onLanguageChange) {
 
   // ── Input event wiring ───────────────────────────────────────────────────
 
+  /**
+   * Clamp a numeric input's text to the shared limits.
+   * Empty or non-numeric text falls back to the given default.
+   */
+  function clampField(inp, min, max, fallback) {
+    const val = inp.value.trim();
+    if (val === '') {
+      inp.value = fallback;
+      return;
+    }
+    const n = Number(val);
+    if (!Number.isFinite(n)) {
+      inp.value = fallback;
+      return;
+    }
+    inp.value = Math.min(max, Math.max(min, Math.floor(n)));
+  }
+
   // Keyboard: Enter advances focus through fields
   inpStation.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !stationAC.isOpen()) {
@@ -191,9 +222,12 @@ export function createOptionsPanel(defaults, onApply, onLanguageChange) {
   inpNum.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      const val = inpNum.value.trim();
-      if (val === '') inpNum.value = defaults.NUM_DEPARTURES || 2;
-      else if (Number(val) < 1) inpNum.value = 1;
+      clampField(
+        inpNum,
+        SETTINGS_LIMITS.NUM_DEPARTURES_MIN,
+        SETTINGS_LIMITS.NUM_DEPARTURES_MAX,
+        defaults.NUM_DEPARTURES || 2
+      );
       applyChanges();
       inpInt.focus();
     }
@@ -202,9 +236,12 @@ export function createOptionsPanel(defaults, onApply, onLanguageChange) {
   inpInt.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      const val = inpInt.value.trim();
-      if (val === '') inpInt.value = defaults.FETCH_INTERVAL || 60;
-      else if (Number(val) < 20) inpInt.value = 20;
+      clampField(
+        inpInt,
+        SETTINGS_LIMITS.FETCH_INTERVAL_MIN,
+        SETTINGS_LIMITS.FETCH_INTERVAL_MAX,
+        defaults.FETCH_INTERVAL || 60
+      );
       applyChanges();
       selSize.focus();
     }
@@ -220,16 +257,22 @@ export function createOptionsPanel(defaults, onApply, onLanguageChange) {
   // Blur: validate then apply — covers mobile Chrome where the numeric keyboard
   // "Done" button fires blur but not keydown Enter.
   inpNum.addEventListener('blur', () => {
-    const val = inpNum.value.trim();
-    if (val === '') inpNum.value = defaults.NUM_DEPARTURES || 2;
-    else if (Number(val) < 1) inpNum.value = 1;
+    clampField(
+      inpNum,
+      SETTINGS_LIMITS.NUM_DEPARTURES_MIN,
+      SETTINGS_LIMITS.NUM_DEPARTURES_MAX,
+      defaults.NUM_DEPARTURES || 2
+    );
     applyChanges();
   });
 
   inpInt.addEventListener('blur', () => {
-    const val = inpInt.value.trim();
-    if (val === '') inpInt.value = defaults.FETCH_INTERVAL || 60;
-    else if (Number(val) < 20) inpInt.value = 20;
+    clampField(
+      inpInt,
+      SETTINGS_LIMITS.FETCH_INTERVAL_MIN,
+      SETTINGS_LIMITS.FETCH_INTERVAL_MAX,
+      defaults.FETCH_INTERVAL || 60
+    );
     applyChanges();
   });
 

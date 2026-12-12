@@ -1,6 +1,6 @@
 // Share button component for sharing departure board configuration via URL
 import { t } from '../i18n.js';
-import { UI_EMOJIS, ALL_TRANSPORT_MODES } from '../config.js';
+import { UI_EMOJIS, ALL_TRANSPORT_MODES, SETTINGS_LIMITS } from '../config.js';
 
 /**
  * Encode settings to compact base64 URL parameter
@@ -37,7 +37,8 @@ export function encodeSettings(settings) {
 
 /**
  * Decode and validate settings from base64 URL parameter
- * Supports new format (3 elements) and legacy format (7 elements)
+ * Supports the current 5-element format, the previous 3-element format,
+ * and the legacy 7-element array / object formats.
  * @param {string} encoded - Base64-encoded string
  * @returns {Object|null} Validated settings object or null if invalid
  */
@@ -124,14 +125,22 @@ export function decodeSettings(encoded) {
       settings.transportModes = ALL_TRANSPORT_MODES;
     }
 
-    // Validate number of departures (1-20) - only from legacy format
-    if (typeof d === 'number' && d >= 1 && d <= 20) {
-      settings.numDepartures = Math.floor(d);
+    // Number of departures — clamp into the shared limits (legacy format only).
+    // Out-of-range values are clamped rather than dropped, so a link built
+    // under different limits still applies a valid setting.
+    if (typeof d === 'number' && Number.isFinite(d)) {
+      settings.numDepartures = Math.min(
+        SETTINGS_LIMITS.NUM_DEPARTURES_MAX,
+        Math.max(SETTINGS_LIMITS.NUM_DEPARTURES_MIN, Math.floor(d))
+      );
     }
 
-    // Validate fetch interval (minimum 20 seconds, max 300) - only from legacy format
-    if (typeof i === 'number' && i >= 20 && i <= 300) {
-      settings.fetchInterval = Math.floor(i);
+    // Fetch interval — clamp into the shared limits (legacy format only).
+    if (typeof i === 'number' && Number.isFinite(i)) {
+      settings.fetchInterval = Math.min(
+        SETTINGS_LIMITS.FETCH_INTERVAL_MAX,
+        Math.max(SETTINGS_LIMITS.FETCH_INTERVAL_MIN, Math.floor(i))
+      );
     }
 
     // Validate text size (one of the valid sizes) - only from legacy format

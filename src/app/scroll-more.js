@@ -63,7 +63,9 @@ export function isAtMax(count) {
  * @param {Object}      opts
  * @param {HTMLElement} opts.boardEl    - The .board element (kept for API compat, unused)
  * @param {HTMLElement} opts.listEl     - The .departures element
- * @param {Function}    opts.onLoadMore - Callback(newCount) to fetch more departures
+ * @param {Function}    opts.onLoadMore - Callback(newCount) to fetch more departures.
+ *   Must return true when new data was rendered; a falsy return (failure or
+ *   in-flight skip) keeps the temporary count unchanged.
  * @returns {{ destroy: Function, reset: Function, indicatorEl: HTMLElement, getTemporaryCount: Function, updateTranslations: Function }}
  */
 export function initScrollMore({ boardEl, listEl, onLoadMore }) {
@@ -128,8 +130,11 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
     indicator.setLoading(true);
 
     try {
-      await onLoadMore(next);
-      tempCount = next;
+      // The callback reports success (true) when new data was rendered.
+      // A falsy return means failure or an in-flight skip — the count must
+      // not advance so the user can retry the same step.
+      const ok = await onLoadMore(next);
+      if (ok) tempCount = next;
     } catch (err) {
       console.warn('Scroll-more load failed', err);
       // tempCount intentionally NOT advanced on failure so the user can retry

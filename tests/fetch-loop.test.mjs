@@ -57,6 +57,7 @@ function makeClassList() {
 }
 
 function makeElement(tag) {
+  const attrs = {};
   return {
     tag,
     className: '',
@@ -77,7 +78,18 @@ function makeElement(tag) {
       this.children = this.children.filter((c) => c !== node);
       return node;
     },
-    setAttribute() {},
+    setAttribute(k, v) {
+      attrs[k] = String(v);
+    },
+    getAttribute(k) {
+      return k in attrs ? attrs[k] : null;
+    },
+    hasAttribute(k) {
+      return k in attrs;
+    },
+    removeAttribute(k) {
+      delete attrs[k];
+    },
     querySelectorAll() {
       return [];
     },
@@ -202,7 +214,8 @@ function makeListEl(cellCount = 1) {
   const listEl = makeListEl();
   const statusEl = makeElement('div');
 
-  await doRefresh(listEl);
+  const ok = await doRefresh(listEl);
+  assert.equal(ok, false, 'doRefresh reports failure to the caller');
   assert.equal(fetchCalls.length, 1, 'network failure must not walk all 14 query variants');
 
   tickCountdowns(listEl, statusEl);
@@ -211,6 +224,25 @@ function makeListEl(cellCount = 1) {
     statusEl.classList.contains('status-chip--error'),
     'status chip gets the error modifier class'
   );
+  assert.equal(
+    statusEl.getAttribute('aria-live'),
+    'polite',
+    'error state turns the chip into a live region so the failure is announced'
+  );
+
+  // In-flight skip: a second concurrent doRefresh must report false without fetching
+  fetchImpl = async () => ({
+    ok: true,
+    headers: { get: () => 'application/json' },
+    json: async () => ({ data: { stopPlace: { estimatedCalls: [] } } }),
+  });
+  fetchCalls = [];
+  const inFlight = doRefresh(listEl);
+  const skipped = await doRefresh(listEl);
+  assert.equal(skipped, false, 'concurrent doRefresh is skipped and reports false');
+  assert.equal(fetchCalls.length, 1, 'the skipped call must not fire a second request');
+  const inFlightResult = await inFlight;
+  assert.equal(inFlightResult, true, 'the in-flight refresh itself still succeeds');
 }
 
 // ── Test 3: recovery — a successful refresh restores the countdown chip ──────
@@ -224,13 +256,19 @@ function makeListEl(cellCount = 1) {
   const listEl = makeListEl();
   const statusEl = makeElement('div');
 
-  await doRefresh(listEl);
+  const ok = await doRefresh(listEl);
+  assert.equal(ok, true, 'doRefresh reports success to the caller');
   assert.ok(
     Array.isArray(data) && data.length === 0,
     'data export reflects the fresh empty result'
   );
   tickCountdowns(listEl, statusEl);
   assert.equal(statusEl.classList.contains('status-chip--error'), false, 'error class cleared');
+  assert.equal(
+    statusEl.getAttribute('aria-live'),
+    null,
+    'live region removed on recovery so per-second countdown ticks are not announced'
+  );
   assert.equal(
     statusEl.textContent,
     `${t('updatingIn')} 3${t('seconds')}`,

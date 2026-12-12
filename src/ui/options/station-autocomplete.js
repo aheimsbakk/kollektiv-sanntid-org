@@ -4,7 +4,7 @@
 // the input, the debounced search, and the selection side effects.
 import { searchStations } from '../../entur/index.js';
 import { DEFAULTS } from '../../config.js';
-import { createCandidateList } from './autocomplete-candidates.js';
+import { createCandidateList, candidateId, CANDIDATE_LIST_ID } from './autocomplete-candidates.js';
 
 /**
  * Build the station name row with autocomplete behaviour.
@@ -34,6 +34,10 @@ export function createStationAutocomplete(defaults, { onSelect, t }) {
   inpStation.type = 'text';
   inpStation.autocomplete = 'off';
   inpStation.setAttribute('aria-autocomplete', 'list');
+  // Feature-detect: some restricted DOM test shims lack setAttribute.
+  if (typeof inpStation.setAttribute === 'function') {
+    inpStation.setAttribute('aria-controls', CANDIDATE_LIST_ID);
+  }
   inpStation.value = defaults.STATION_NAME || '';
 
   // Autocomplete wrapper — the floating list is mounted by the candidate list
@@ -58,7 +62,16 @@ export function createStationAutocomplete(defaults, { onSelect, t }) {
   /** AbortController for the current in-flight station search fetch */
   let _searchAbortCtrl = null;
 
-  const candidateList = createCandidateList({ acWrap, onSelect: selectCandidateIndex });
+  const candidateList = createCandidateList({
+    acWrap,
+    onSelect: selectCandidateIndex,
+    onHighlightChange: (idx) => {
+      // Keep aria-activedescendant in sync so screen readers announce the
+      // highlighted option. Empty string clears the reference.
+      if (typeof inpStation.setAttribute !== 'function') return;
+      inpStation.setAttribute('aria-activedescendant', idx >= 0 ? candidateId(idx) : '');
+    },
+  });
 
   function selectCandidateIndex(idx) {
     const cands = candidateList.getCandidates();
@@ -109,10 +122,9 @@ export function createStationAutocomplete(defaults, { onSelect, t }) {
         // Guard: panel may have been destroyed while the fetch was in-flight
         if (_destroyed) return;
         if (inpStation.value === searchQuery && candidateList.render(cands)) {
-          try {
+          // Feature-detect: some restricted DOM test shims lack setAttribute.
+          if (typeof inpStation.setAttribute === 'function') {
             inpStation.setAttribute('aria-expanded', 'true');
-          } catch (e) {
-            /* ignore attribute failures in restricted DOM shims */
           }
         }
       } catch (err) {
