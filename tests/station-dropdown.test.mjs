@@ -28,9 +28,13 @@ class LocalStorageMock {
 global.localStorage = new LocalStorageMock();
 
 // Import module after setting up mocks
-const { getRecentStations, addRecentStation, modesEqual } = await import(
-  '../src/ui/station-dropdown.js'
-);
+const {
+  getRecentStations,
+  addRecentStation,
+  modesEqual,
+  removeFromFavorites,
+  isStationInFavorites,
+} = await import('../src/ui/station-dropdown.js');
 const { DEFAULTS } = await import('../src/config.js');
 
 // Test modesEqual function
@@ -363,6 +367,46 @@ const { DEFAULTS } = await import('../src/config.js');
   assert.equal(recent[0].fetchInterval, 30000, 'fetchInterval should be preserved');
   assert.equal(recent[0].textSize, 'small', 'textSize should be preserved');
   assert.equal(recent[0].language, 'en', 'language should be preserved');
+}
+
+// Test 18: Corrupt-but-valid JSON shapes must not reach callers (4.8 fix).
+// app.js boot reads .length/.find on this list, so a malformed value must be
+// filtered instead of thrown.
+{
+  localStorage.clear();
+  // Object instead of array
+  localStorage.setItem('recent-stations', '{"name":"Oslo S","stopId":"NSR:StopPlace:59872"}');
+  assert.deepEqual(getRecentStations(), [], 'non-array JSON must yield an empty list');
+
+  // Array with mixed junk entries — only well-formed rows survive
+  localStorage.setItem(
+    'recent-stations',
+    JSON.stringify([
+      { name: 'Oslo S', stopId: 'NSR:StopPlace:59872', modes: ['bus'] },
+      null,
+      'junk',
+      { name: 42, stopId: 'NSR:StopPlace:1' },
+      { stopId: 'NSR:StopPlace:2' },
+      { name: 'Majorstuen', stopId: 'NSR:StopPlace:58278' },
+    ])
+  );
+  const recent = getRecentStations();
+  assert.equal(recent.length, 2, 'only entries with string name+stopId survive');
+  assert.equal(recent[0].name, 'Oslo S');
+  assert.equal(recent[1].name, 'Majorstuen');
+
+  // Removal over a corrupt list must not throw
+  localStorage.setItem('recent-stations', '"just a string"');
+  assert.equal(
+    removeFromFavorites('NSR:StopPlace:59872', ['bus']),
+    false,
+    'corrupt list: nothing to remove'
+  );
+  assert.equal(
+    isStationInFavorites('NSR:StopPlace:59872', ['bus']),
+    false,
+    'corrupt list: not in favorites'
+  );
 }
 
 console.log('station-dropdown.test.mjs OK');

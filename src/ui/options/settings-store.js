@@ -3,16 +3,6 @@ import { ALL_TRANSPORT_MODES } from '../../config.js';
 
 const STORAGE_KEY = 'departure:settings';
 
-/** Load persisted settings from localStorage. Returns null on failure. */
-export function loadSettings() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) {
-    return null;
-  }
-}
-
 /** Persist settings to localStorage. Silently ignores write errors. */
 export function saveSettings(opts) {
   try {

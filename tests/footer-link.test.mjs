@@ -1,79 +1,169 @@
-#!/usr/bin/env node
 /**
- * Test: Footer link URL and emojis
+ * footer-link.test.mjs — tests for the REAL src/ui/footer.js
  *
- * Verifies that:
- *   - GITHUB_URL in config.js points to the correct URL with anchor fragment
- *   - footer.js uses DEFAULTS.GITHUB_URL for the footer GitHub link
- *   - footer.js uses UI_EMOJIS.footerReadme for the GitHub link emoji
- *   - footer.js uses UI_EMOJIS.footerLink for the Entur data link emoji
- *   - both emoji keys are defined in config.js UI_EMOJIS
+ * The previous version of this file read footer.js and config.js as text and
+ * asserted on string fragments; it could never catch broken behavior. This
+ * version calls createFooter()/updateFooterTranslations() through a minimal
+ * DOM stub and asserts the rendered structure, link targets, and translated
+ * text.
+ *
+ * Hermetic: no browser, no network. Globals are restored at the end.
  */
+import assert from 'node:assert/strict';
 
-import { readFileSync } from 'fs';
-import { dirname, join } from 'path';
-import { fileURLToPath } from 'url';
+console.log('Running footer-link.test.mjs');
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const configPath = join(__dirname, '../src/config.js');
-const footerPath = join(__dirname, '../src/ui/footer.js');
+// ── Save originals ────────────────────────────────────────────────────────────
+// localStorage is deliberately NOT saved/restored: Node 26 exposes an
+// experimental file-backed global, and reading it triggers a warning. The
+// in-memory stub below stays installed — later suites overwrite it anyway.
+const orig = {
+  document: globalThis.document,
+};
 
-const EXPECTED_URL = 'https://github.com/aheimsbakk/kollektiv-sanntid-org/#kollektivsanntidorg';
+// ── Minimal DOM stub ──────────────────────────────────────────────────────────
 
-const configContent = readFileSync(configPath, 'utf-8');
-const footerContent = readFileSync(footerPath, 'utf-8');
-
-let passed = 0;
-let failed = 0;
-
-function test(name, fn) {
-  try {
-    fn();
-    console.log(`✓ ${name}`);
-    passed++;
-  } catch (err) {
-    console.error(`✗ ${name}`);
-    console.error(`  ${err.message}`);
-    failed++;
-  }
+function descendants(root) {
+  const out = [];
+  const walk = (el) => {
+    for (const child of el.children || []) {
+      out.push(child);
+      walk(child);
+    }
+  };
+  walk(root);
+  return out;
 }
 
-test('GITHUB_URL in config.js contains correct URL with anchor', () => {
-  if (!configContent.includes(EXPECTED_URL)) {
-    throw new Error(`Expected GITHUB_URL '${EXPECTED_URL}' not found in config.js`);
-  }
-});
+function matchesSimple(el, sel) {
+  if (sel.startsWith('.')) return (el.className || '').split(/\s+/).includes(sel.slice(1));
+  return el.tag === sel;
+}
 
-test('footer.js uses DEFAULTS.GITHUB_URL for the footer GitHub link', () => {
-  if (!footerContent.includes('DEFAULTS.GITHUB_URL')) {
-    throw new Error('footer.js does not reference DEFAULTS.GITHUB_URL for the footer link');
-  }
-});
+function makeEl(tag) {
+  const el = {
+    tag,
+    className: '',
+    textContent: '',
+    href: '',
+    target: '',
+    rel: '',
+    tabIndex: 0,
+    children: [],
+    append(...nodes) {
+      this.children.push(...nodes);
+    },
+    appendChild(node) {
+      this.children.push(node);
+      return node;
+    },
+    querySelector(sel) {
+      // Supports '.class tag' (e.g. '.footer-data-line span') and simple forms
+      const compound = sel.trim().match(/^\.([A-Za-z0-9_-]+)\s+([A-Za-z0-9_-]+)$/);
+      if (compound) {
+        const [, cls, innerTag] = compound;
+        const host = descendants(this).find((d) => (d.className || '').split(/\s+/).includes(cls));
+        if (!host) return null;
+        return descendants(host).find((d) => d.tag === innerTag) || null;
+      }
+      return descendants(this).find((d) => matchesSimple(d, sel)) || null;
+    },
+  };
+  return el;
+}
 
-test('config.js defines UI_EMOJIS.footerReadme', () => {
-  if (!configContent.includes('footerReadme')) {
-    throw new Error('UI_EMOJIS.footerReadme is not defined in config.js');
-  }
-});
+globalThis.document = {
+  createElement: makeEl,
+};
+globalThis.localStorage = {
+  store: {},
+  getItem(k) {
+    return this.store[k] ?? null;
+  },
+  setItem(k, v) {
+    this.store[k] = String(v);
+  },
+};
 
-test('config.js defines UI_EMOJIS.footerLink', () => {
-  if (!configContent.includes('footerLink')) {
-    throw new Error('UI_EMOJIS.footerLink is not defined in config.js');
-  }
-});
+// ── Import the real modules under test ───────────────────────────────────────
 
-test('footer.js uses UI_EMOJIS.footerReadme for the GitHub link emoji', () => {
-  if (!footerContent.includes('UI_EMOJIS.footerReadme')) {
-    throw new Error('footer.js does not use UI_EMOJIS.footerReadme for the GitHub link emoji');
-  }
-});
+const { createFooter, updateFooterTranslations } = await import('../src/ui/footer.js');
+const { VERSION, DEFAULTS, UI_EMOJIS } = await import('../src/config.js');
+const { t, setLanguage, getLanguage } = await import('../src/i18n.js');
 
-test('footer.js uses UI_EMOJIS.footerLink for the Entur data link emoji', () => {
-  if (!footerContent.includes('UI_EMOJIS.footerLink')) {
-    throw new Error('footer.js does not use UI_EMOJIS.footerLink for the Entur data link emoji');
-  }
-});
+const originalLanguage = getLanguage();
 
-console.log(`\nfooter-link: ${passed} passed, ${failed} failed`);
-// Exit code, not process.exit(): later suites in the run.mjs graph must still run.
-if (failed > 0) process.exitCode = 1;
+// ── Test 1: structure + data attribution link ────────────────────────────────
+{
+  const footer = createFooter();
+  assert.equal(footer.className, 'app-footer');
+  assert.equal(footer.children.length, 2, 'two footer lines');
+
+  const [dataLine, versionLine] = footer.children;
+  assert.equal(dataLine.className, 'footer-data-line');
+  assert.equal(versionLine.className, 'footer-version-line');
+
+  const dataSpan = dataLine.children[0];
+  const enturLink = dataLine.children[1];
+  assert.equal(dataSpan.textContent, `${t('dataFrom')} Entur `);
+  assert.equal(enturLink.tag, 'a');
+  assert.equal(enturLink.href, 'https://data.entur.no/');
+  assert.equal(enturLink.target, '_blank');
+  assert.equal(enturLink.rel, 'noopener noreferrer');
+  assert.equal(enturLink.textContent, UI_EMOJIS.footerLink);
+}
+
+// ── Test 2: version line + GitHub link uses the configured URL ───────────────
+{
+  const footer = createFooter();
+  const versionLine = footer.children[1];
+  const versionSpan = versionLine.children[0];
+  const ghLink = versionLine.children[1];
+
+  assert.equal(versionSpan.textContent, `${t('version')} ${VERSION} `);
+  assert.equal(
+    ghLink.href,
+    DEFAULTS.GITHUB_URL,
+    'GitHub link must use DEFAULTS.GITHUB_URL (no divergent fallback)'
+  );
+  assert.ok(
+    !ghLink.href.includes('aheimsbakk/departure'),
+    'the removed fallback repo URL must not appear'
+  );
+  assert.equal(ghLink.rel, 'noopener noreferrer');
+  assert.equal(ghLink.target, '_blank');
+  assert.equal(ghLink.textContent, UI_EMOJIS.footerReadme);
+}
+
+// ── Test 3: translations update in place on language change ──────────────────
+{
+  const footer = createFooter();
+  setLanguage('no');
+  updateFooterTranslations(footer);
+
+  const dataSpan = footer.querySelector('.footer-data-line span');
+  const versionSpan = footer.querySelector('.footer-version-line span');
+  assert.ok(dataSpan, 'data span findable via querySelector');
+  assert.ok(versionSpan, 'version span findable via querySelector');
+  assert.equal(dataSpan.textContent, 'Data fra Entur ');
+  assert.equal(versionSpan.textContent, `Versjon ${VERSION} `);
+
+  // querySelector inside updateFooterTranslations found the same nodes
+  setLanguage(originalLanguage);
+  updateFooterTranslations(footer);
+  assert.equal(
+    footer.querySelector('.footer-data-line span').textContent,
+    `${t('dataFrom')} Entur `
+  );
+}
+
+// ── Test 4: null footer is a no-op ───────────────────────────────────────────
+{
+  assert.doesNotThrow(() => updateFooterTranslations(null));
+}
+
+// ── Restore globals ───────────────────────────────────────────────────────────
+setLanguage(originalLanguage);
+globalThis.document = orig.document;
+
+console.log('footer-link.test.mjs OK');

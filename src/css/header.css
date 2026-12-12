@@ -142,3 +142,8 @@
   display: inline-block;
   margin-top: 6px;
 }
+
+/* Error state: shown while the last refresh failed (fetch-loop.js) */
+.status-chip--error {
+  color: var(--danger);
+}

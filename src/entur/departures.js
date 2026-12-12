@@ -7,8 +7,16 @@
  */
 
 import { buildQuery, buildVariants } from './query.js';
-import { postAndParse } from './http.js';
+import { postAndParse, HttpError } from './http.js';
 import { parseEnturResponse } from './parser.js';
+
+/**
+ * Name of the last variant that returned a valid payload. Tried first on the
+ * next fetch so a working variant costs one request instead of N. Owned solely
+ * by this module (RULES §15).
+ * @type {string|null}
+ */
+let lastGoodVariantName = null;
 
 /**
  * Client-side transport-mode filter: return true when the raw call object
@@ -77,6 +85,14 @@ export async function fetchDepartures({
 
   const variants = buildVariants(modes);
 
+  // Try the last variant that worked first — the server's accepted query shape
+  // does not change between refreshes, so this cuts the common case down to a
+  // single request instead of walking the variant list every cycle.
+  if (lastGoodVariantName) {
+    const idx = variants.findIndex((v) => v.name === lastGoodVariantName);
+    if (idx > 0) variants.unshift(...variants.splice(idx, 1));
+  }
+
   let json = null;
   let resp = null;
   let usedVariant = null;
@@ -96,11 +112,24 @@ export async function fetchDepartures({
       }
 
       usedVariant = variant.name;
+      lastGoodVariantName = variant.name;
       break;
     } catch (err) {
-      // Propagate SyntaxErrors (non-JSON / parse failures) immediately — these
-      // indicate a real network or proxy problem, not a query shape issue.
-      if (err instanceof SyntaxError) throw err;
+      // Propagate errors that no other query shape can fix — retrying variants
+      // only multiplies requests against the same failure:
+      //   SyntaxError  — non-JSON / parse failure (network or proxy problem)
+      //   HttpError    — server rejected the request (status, rate limit)
+      //   TypeError    — network-level failure (fetch could not connect)
+      //   Abort/TimeoutError — request timed out or was cancelled
+      if (
+        err instanceof SyntaxError ||
+        err instanceof HttpError ||
+        err instanceof TypeError ||
+        err?.name === 'AbortError' ||
+        err?.name === 'TimeoutError'
+      ) {
+        throw err;
+      }
       // For any other error, try the next variant.
       continue;
     }

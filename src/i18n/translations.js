@@ -10,7 +10,6 @@ const translations = {
     textSize: 'Text size',
     transportModes: 'Transport modes (filter)',
     switchLanguage: 'Switch language',
-    save: 'Save to Favorites',
     close: 'Close',
 
     // Tooltips
@@ -40,8 +39,6 @@ const translations = {
     settingsApplied: 'Settings applied',
     filtersUpdated: 'Filters updated',
     textSizeUpdated: 'Text size updated',
-    savedToFavorites: 'Saved to favorites',
-    removedFromFavorites: 'Removed from favorites',
     languageChanged: 'Language changed',
 
     // Update toast
@@ -53,14 +50,16 @@ const translations = {
     updatingIn: 'Updating in',
     seconds: 's',
     now: 'Now',
-    live: 'Live',
     error: 'Error',
     noDepartures: 'No departures...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'Line',
+    platformLabel: 'Platform',
+    cancelledLabel: 'Cancelled:',
 
     // Footer
     dataFrom: 'Data from',
     version: 'Version',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'No station selected',
@@ -68,7 +67,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'Save to favorites',
-    alreadyInFavorites: 'Already in favorites',
     removeFromFavorites: 'Remove from favorites',
 
     // Transport mode toggle
@@ -101,8 +99,6 @@ const translations = {
     textSize: 'Tekststørrelse',
     transportModes: 'Transportmidler (filter)',
     switchLanguage: 'Bytt språk',
-    apply: 'Bruk',
-    save: 'Lagre i favoritter',
     close: 'Lukk',
 
     // Tooltips
@@ -132,8 +128,6 @@ const translations = {
     settingsApplied: 'Innstillinger lagret',
     filtersUpdated: 'Filter oppdatert',
     textSizeUpdated: 'Tekststørrelse oppdatert',
-    savedToFavorites: 'Lagret i favoritter',
-    removedFromFavorites: 'Fjernet fra favoritter',
     languageChanged: 'Språk endret',
 
     // Update toast
@@ -145,14 +139,16 @@ const translations = {
     updatingIn: 'Oppdaterer om',
     seconds: 's',
     now: 'Nå',
-    live: 'Direkte',
     error: 'Feil',
     noDepartures: 'Ingen avganger...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'Linje',
+    platformLabel: 'Plattform',
+    cancelledLabel: 'Avlyst:',
 
     // Footer
     dataFrom: 'Data fra',
     version: 'Versjon',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'Ingen stasjon valgt',
@@ -160,7 +156,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'Lagre i favoritter',
-    alreadyInFavorites: 'Allerede i favoritter',
     removeFromFavorites: 'Fjern fra favoritter',
 
     // Transport mode toggle
@@ -193,8 +188,6 @@ const translations = {
     textSize: 'Textgröße',
     transportModes: 'Verkehrsmittel (Filter)',
     switchLanguage: 'Sprache wechseln',
-    apply: 'Anwenden',
-    save: 'In Favoriten speichern',
     close: 'Schließen',
 
     // Tooltips
@@ -224,8 +217,6 @@ const translations = {
     settingsApplied: 'Einstellungen gespeichert',
     filtersUpdated: 'Filter aktualisiert',
     textSizeUpdated: 'Textgröße aktualisiert',
-    savedToFavorites: 'In Favoriten gespeichert',
-    removedFromFavorites: 'Aus Favoriten entfernt',
     languageChanged: 'Sprache geändert',
 
     // Update toast
@@ -237,14 +228,16 @@ const translations = {
     updatingIn: 'Aktualisierung in',
     seconds: 's',
     now: 'Jetzt',
-    live: 'Live',
     error: 'Fehler',
     noDepartures: 'Keine Abfahrten...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'Linie',
+    platformLabel: 'Gleis',
+    cancelledLabel: 'Ausfall:',
 
     // Footer
     dataFrom: 'Daten von',
     version: 'Version',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'Keine Station ausgewählt',
@@ -252,7 +245,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'In Favoriten speichern',
-    alreadyInFavorites: 'Bereits in Favoriten',
     removeFromFavorites: 'Aus Favoriten entfernen',
 
     // Transport mode toggle
@@ -285,8 +277,6 @@ const translations = {
     textSize: 'Tamaño del texto',
     transportModes: 'Modos de transporte (filtro)',
     switchLanguage: 'Cambiar idioma',
-    apply: 'Aplicar',
-    save: 'Guardar en favoritos',
     close: 'Cerrar',
 
     // Tooltips
@@ -316,8 +306,6 @@ const translations = {
     settingsApplied: 'Configuración aplicada',
     filtersUpdated: 'Filtros actualizados',
     textSizeUpdated: 'Tamaño de texto actualizado',
-    savedToFavorites: 'Guardado en favoritos',
-    removedFromFavorites: 'Eliminado de favoritos',
     languageChanged: 'Idioma cambiado',
 
     // Update toast
@@ -329,14 +317,16 @@ const translations = {
     updatingIn: 'Actualizando en',
     seconds: 's',
     now: 'Ahora',
-    live: 'En vivo',
     error: 'Error',
     noDepartures: 'Sin salidas...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'Línea',
+    platformLabel: 'Andén',
+    cancelledLabel: 'Cancelado:',
 
     // Footer
     dataFrom: 'Datos de',
     version: 'Versión',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'Ninguna estación seleccionada',
@@ -344,7 +334,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'Guardar en favoritos',
-    alreadyInFavorites: 'Ya en favoritos',
     removeFromFavorites: 'Eliminar de favoritos',
 
     // Transport mode toggle
@@ -377,8 +366,6 @@ const translations = {
     textSize: 'Dimensione testo',
     transportModes: 'Mezzi di trasporto (filtro)',
     switchLanguage: 'Cambia lingua',
-    apply: 'Applica',
-    save: 'Salva nei preferiti',
     close: 'Chiudi',
 
     // Tooltips
@@ -408,8 +395,6 @@ const translations = {
     settingsApplied: 'Impostazioni applicate',
     filtersUpdated: 'Filtri aggiornati',
     textSizeUpdated: 'Dimensione testo aggiornata',
-    savedToFavorites: 'Salvato nei preferiti',
-    removedFromFavorites: 'Rimosso dai preferiti',
     languageChanged: 'Lingua cambiata',
 
     // Update toast
@@ -421,14 +406,16 @@ const translations = {
     updatingIn: 'Aggiornamento tra',
     seconds: 's',
     now: 'Adesso',
-    live: 'Dal vivo',
     error: 'Errore',
     noDepartures: 'Nessuna partenza...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'Linea',
+    platformLabel: 'Binario',
+    cancelledLabel: 'Annullato:',
 
     // Footer
     dataFrom: 'Dati da',
     version: 'Versione',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'Nessuna stazione selezionata',
@@ -436,7 +423,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'Salva nei preferiti',
-    alreadyInFavorites: 'Già nei preferiti',
     removeFromFavorites: 'Rimuovi dai preferiti',
 
     // Transport mode toggle
@@ -469,8 +455,6 @@ const translations = {
     textSize: 'Μέγεθος κειμένου',
     transportModes: 'Μέσα μεταφοράς (φίλτρο)',
     switchLanguage: 'Αλλαγή γλώσσας',
-    apply: 'Εφαρμογή',
-    save: 'Αποθήκευση στα αγαπημένα',
     close: 'Κλείσιμο',
 
     // Tooltips
@@ -500,8 +484,6 @@ const translations = {
     settingsApplied: 'Οι ρυθμίσεις εφαρμόστηκαν',
     filtersUpdated: 'Τα φίλτρα ενημερώθηκαν',
     textSizeUpdated: 'Το μέγεθος κειμένου ενημερώθηκε',
-    savedToFavorites: 'Αποθηκεύτηκε στα αγαπημένα',
-    removedFromFavorites: 'Αφαιρέθηκε από τα αγαπημένα',
     languageChanged: 'Η γλώσσα άλλαξε',
 
     // Update toast
@@ -513,14 +495,16 @@ const translations = {
     updatingIn: 'Ενημέρωση σε',
     seconds: 'δ',
     now: 'Τώρα',
-    live: 'Ζωντανά',
     error: 'Σφάλμα',
     noDepartures: 'Δεν υπάρχουν αναχωρήσεις...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'Γραμμή',
+    platformLabel: 'Αποβάθρα',
+    cancelledLabel: 'Ακυρώθηκε:',
 
     // Footer
     dataFrom: 'Δεδομένα από',
     version: 'Έκδοση',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'Δεν επιλέχθηκε σταθμός',
@@ -528,7 +512,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'Αποθήκευση στα αγαπημένα',
-    alreadyInFavorites: 'Ήδη στα αγαπημένα',
     removeFromFavorites: 'Αφαίρεση από τα αγαπημένα',
 
     // Transport mode toggle
@@ -561,8 +544,6 @@ const translations = {
     textSize: 'اندازه متن',
     transportModes: 'وسایل نقلیه (فیلتر)',
     switchLanguage: 'تغییر زبان',
-    apply: 'اعمال',
-    save: 'ذخیره در علاقه‌مندی‌ها',
     close: 'بستن',
 
     // Tooltips
@@ -592,8 +573,6 @@ const translations = {
     settingsApplied: 'تنظیمات اعمال شد',
     filtersUpdated: 'فیلترها به‌روزرسانی شد',
     textSizeUpdated: 'اندازه متن به‌روزرسانی شد',
-    savedToFavorites: 'در علاقه‌مندی‌ها ذخیره شد',
-    removedFromFavorites: 'از علاقه‌مندی‌ها حذف شد',
     languageChanged: 'زبان تغییر کرد',
 
     // Update toast
@@ -605,14 +584,16 @@ const translations = {
     updatingIn: 'به‌روزرسانی در',
     seconds: 'ث',
     now: 'اکنون',
-    live: 'زنده',
     error: 'خطا',
     noDepartures: 'حرکتی وجود ندارد...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'خط',
+    platformLabel: 'سکو',
+    cancelledLabel: 'لغو شده:',
 
     // Footer
     dataFrom: 'داده‌ها از',
     version: 'نسخه',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'هیچ ایستگاهی انتخاب نشده',
@@ -620,7 +601,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'ذخیره در علاقه‌مندی‌ها',
-    alreadyInFavorites: 'قبلاً در علاقه‌مندی‌ها',
     removeFromFavorites: 'حذف از علاقه‌مندی‌ها',
 
     // Transport mode toggle
@@ -653,8 +633,6 @@ const translations = {
     textSize: 'पाठ का आकार',
     transportModes: 'परिवहन साधन (फ़िल्टर)',
     switchLanguage: 'भाषा बदलें',
-    apply: 'लागू करें',
-    save: 'पसंदीदा में सहेजें',
     close: 'बंद करें',
 
     // Tooltips
@@ -684,8 +662,6 @@ const translations = {
     settingsApplied: 'सेटिंग्स लागू की गईं',
     filtersUpdated: 'फ़िल्टर अपडेट किए गए',
     textSizeUpdated: 'पाठ का आकार अपडेट किया गया',
-    savedToFavorites: 'पसंदीदा में सहेजा गया',
-    removedFromFavorites: 'पसंदीदा से हटाया गया',
     languageChanged: 'भाषा बदली गई',
 
     // Update toast
@@ -697,14 +673,16 @@ const translations = {
     updatingIn: 'अपडेट में',
     seconds: 'से',
     now: 'अभी',
-    live: 'लाइव',
     error: 'त्रुटि',
     noDepartures: 'कोई प्रस्थान नहीं...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'लाइन',
+    platformLabel: 'प्लेटफ़ॉर्म',
+    cancelledLabel: 'रद्द:',
 
     // Footer
     dataFrom: 'डेटा स्रोत',
     version: 'संस्करण',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'कोई स्टेशन चयनित नहीं',
@@ -712,7 +690,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'पसंदीदा में सहेजें',
-    alreadyInFavorites: 'पहले से पसंदीदा में है',
     removeFromFavorites: 'पसंदीदा से हटाएं',
 
     // Transport mode toggle
@@ -745,8 +722,6 @@ const translations = {
     textSize: 'Textastærð',
     transportModes: 'Samgöngumátar (sía)',
     switchLanguage: 'Skipta um tungumál',
-    apply: 'Nota',
-    save: 'Vista í eftirlæti',
     close: 'Loka',
 
     // Tooltips
@@ -776,8 +751,6 @@ const translations = {
     settingsApplied: 'Stillingar vistaðar',
     filtersUpdated: 'Síur uppfærðar',
     textSizeUpdated: 'Textastærð uppfærð',
-    savedToFavorites: 'Vistað í eftirlæti',
-    removedFromFavorites: 'Fjarlægt úr eftirlæti',
     languageChanged: 'Tungumáli breytt',
 
     // Update toast
@@ -789,14 +762,16 @@ const translations = {
     updatingIn: 'Uppfærir eftir',
     seconds: 's',
     now: 'Núna',
-    live: 'Beint',
     error: 'Villa',
     noDepartures: 'Engar brottfarir...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'Lína',
+    platformLabel: 'Lestarpallur',
+    cancelledLabel: 'Aflýsað:',
 
     // Footer
     dataFrom: 'Gögn frá',
     version: 'Útgáfa',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'Engin stöð valin',
@@ -804,7 +779,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'Vista í eftirlæti',
-    alreadyInFavorites: 'Þegar í eftirlætum',
     removeFromFavorites: 'Fjarlægja úr eftirlæti',
 
     // Transport mode toggle
@@ -837,8 +811,6 @@ const translations = {
     textSize: 'Розмір тексту',
     transportModes: 'Транспортні засоби (фільтр)',
     switchLanguage: 'Змінити мову',
-    apply: 'Застосувати',
-    save: 'Зберегти в обране',
     close: 'Закрити',
 
     // Tooltips
@@ -868,8 +840,6 @@ const translations = {
     settingsApplied: 'Налаштування застосовано',
     filtersUpdated: 'Фільтри оновлено',
     textSizeUpdated: 'Розмір тексту оновлено',
-    savedToFavorites: 'Збережено в обране',
-    removedFromFavorites: 'Видалено з обраного',
     languageChanged: 'Мову змінено',
 
     // Update toast
@@ -881,14 +851,16 @@ const translations = {
     updatingIn: 'Оновлення через',
     seconds: 'с',
     now: 'Зараз',
-    live: 'Пряма трансляція',
     error: 'Помилка',
     noDepartures: 'Немає відправлень...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'Лінія',
+    platformLabel: 'Платформа',
+    cancelledLabel: 'Скасовано:',
 
     // Footer
     dataFrom: 'Дані від',
     version: 'Версія',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'Станцію не вибрано',
@@ -896,7 +868,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'Зберегти в обране',
-    alreadyInFavorites: 'Вже в обраному',
     removeFromFavorites: 'Видалити з обраного',
 
     // Transport mode toggle
@@ -929,8 +900,6 @@ const translations = {
     textSize: 'Taille du texte',
     transportModes: 'Modes de transport (filtre)',
     switchLanguage: 'Changer de langue',
-    apply: 'Appliquer',
-    save: 'Enregistrer dans les favoris',
     close: 'Fermer',
 
     // Tooltips
@@ -960,8 +929,6 @@ const translations = {
     settingsApplied: 'Paramètres appliqués',
     filtersUpdated: 'Filtres mis à jour',
     textSizeUpdated: 'Taille du texte mise à jour',
-    savedToFavorites: 'Enregistré dans les favoris',
-    removedFromFavorites: 'Supprimé des favoris',
     languageChanged: 'Langue modifiée',
 
     // Update toast
@@ -973,14 +940,16 @@ const translations = {
     updatingIn: 'Mise à jour dans',
     seconds: 's',
     now: 'Maintenant',
-    live: 'En direct',
     error: 'Erreur',
     noDepartures: 'Aucun départ...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'Ligne',
+    platformLabel: 'Voie',
+    cancelledLabel: 'Annulé:',
 
     // Footer
     dataFrom: 'Données de',
     version: 'Version',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'Aucune station sélectionnée',
@@ -988,7 +957,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'Enregistrer dans les favoris',
-    alreadyInFavorites: 'Déjà dans les favoris',
     removeFromFavorites: 'Supprimer des favoris',
 
     // Transport mode toggle
@@ -1021,8 +989,6 @@ const translations = {
     textSize: 'Rozmiar tekstu',
     transportModes: 'Środki transportu (filtr)',
     switchLanguage: 'Zmień język',
-    apply: 'Zastosuj',
-    save: 'Zapisz w ulubionych',
     close: 'Zamknij',
 
     // Tooltips
@@ -1052,8 +1018,6 @@ const translations = {
     settingsApplied: 'Ustawienia zastosowane',
     filtersUpdated: 'Filtry zaktualizowane',
     textSizeUpdated: 'Rozmiar tekstu zaktualizowany',
-    savedToFavorites: 'Zapisano w ulubionych',
-    removedFromFavorites: 'Usunięto z ulubionych',
     languageChanged: 'Język zmieniony',
 
     // Update toast
@@ -1065,14 +1029,16 @@ const translations = {
     updatingIn: 'Aktualizacja za',
     seconds: 's',
     now: 'Teraz',
-    live: 'Na żywo',
     error: 'Błąd',
     noDepartures: 'Brak odjazdów...',
+    // Departure aria-labels (screen readers)
+    lineLabel: 'Linia',
+    platformLabel: 'Peron',
+    cancelledLabel: 'Odwołany:',
 
     // Footer
     dataFrom: 'Dane z',
     version: 'Wersja',
-    starOnGitHub: 'GitHub',
 
     // Station dropdown
     noStationSelected: 'Nie wybrano stacji',
@@ -1080,7 +1046,6 @@ const translations = {
 
     // Favorite button
     saveToFavorites: 'Zapisz w ulubionych',
-    alreadyInFavorites: 'Już w ulubionych',
     removeFromFavorites: 'Usuń z ulubionych',
 
     // Transport mode toggle

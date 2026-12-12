@@ -5,7 +5,7 @@
  * geocoder REST API.
  */
 
-import { getContentType } from './http.js';
+import { getContentType, fetchWithTimeout } from './http.js';
 
 /**
  * Look up the NSR stop-place ID for a station by name using the Entur geocoder.
@@ -27,7 +27,7 @@ export async function lookupStopId({
   if (!stationName) throw new Error('stationName required');
 
   const url = `${geocodeUrl}?text=${encodeURIComponent(stationName)}&lang=no`;
-  const r = await fetchFn(url, { headers: { 'ET-Client-Name': clientName } });
+  const r = await fetchWithTimeout(fetchFn, url, { headers: { 'ET-Client-Name': clientName } });
 
   if (!r) return null;
   if (typeof r.ok !== 'undefined' && r.ok === false) return null;
@@ -85,7 +85,7 @@ export async function searchStations({
   try {
     const fetchOpts = { headers: { 'ET-Client-Name': clientName } };
     if (signal) fetchOpts.signal = signal;
-    const r = await fetchFn(url, fetchOpts);
+    const r = await fetchWithTimeout(fetchFn, url, fetchOpts);
     if (!r) return [];
     if (typeof r.ok !== 'undefined' && r.ok === false) return [];
 

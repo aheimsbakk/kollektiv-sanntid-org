@@ -37,7 +37,7 @@ export function createFooter() {
   const versionText = document.createElement('span');
   versionText.textContent = `${t('version')} ${VERSION} `;
   const githubLink = document.createElement('a');
-  githubLink.href = DEFAULTS.GITHUB_URL || 'https://github.com/aheimsbakk/departure';
+  githubLink.href = DEFAULTS.GITHUB_URL;
   githubLink.target = '_blank';
   githubLink.rel = 'noopener noreferrer';
   githubLink.tabIndex = 8;

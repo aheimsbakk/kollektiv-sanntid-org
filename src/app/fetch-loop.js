@@ -35,6 +35,13 @@ let _visibilityHandler = null;
 /** Guard: prevents a second concurrent fetch if the previous one is still running */
 let fetchInFlight = false;
 
+/**
+ * True when the most recent fetch attempt failed. Drives the status chip:
+ * it shows the error message until the next successful refresh (BLUEPRINT
+ * error boundary: stale data is kept, but the user must be able to tell).
+ */
+let lastRefreshFailed = false;
+
 /** Wall-clock timestamp (ms) of the last completed fetch attempt */
 let lastFetchAt = Date.now();
 
@@ -67,7 +74,8 @@ export function getEffectiveNumDepartures() {
 
 /**
  * Fetch live departures and re-render the list.
- * On failure the error is logged and any previous data is left in place.
+ * On failure the error is logged, previous data is left in place, and the
+ * status chip shows an error until the next successful refresh.
  * Resets ticksUntilRefresh to the current FETCH_INTERVAL when complete.
  *
  * @param {HTMLElement} listEl - The departure list container
@@ -106,8 +114,13 @@ export async function doRefresh(listEl) {
 
     renderDepartures(listEl, fresh);
     data = fresh;
+    lastRefreshFailed = false;
   } catch (err) {
     console.warn('Refresh failed', err);
+    // Keep the previously rendered list (stale data beats an empty board),
+    // but flag the failure so the status chip stops pretending everything
+    // is fresh until the next successful fetch.
+    lastRefreshFailed = true;
   } finally {
     // Always reset the countdown after a fetch attempt so the next cycle
     // starts cleanly from the full interval, regardless of success/failure.
@@ -193,9 +206,33 @@ export function tickCountdowns(listEl, statusEl) {
   });
 
   // Update the header status chip with the tick-accurate seconds until refresh.
-  // ticksUntilRefresh is always an integer already — no ceil/floor needed.
+  // While the last fetch failed, show the error message instead — the countdown
+  // would misrepresent stale data as fresh. The class drives the error colour.
   if (statusEl) {
-    const secLeft = Math.max(0, ticksUntilRefresh);
-    statusEl.textContent = `${t('updatingIn')} ${secLeft}${t('seconds')}`;
+    if (lastRefreshFailed) {
+      statusEl.textContent = t('error');
+      statusEl.classList.add('status-chip--error');
+    } else {
+      statusEl.classList.remove('status-chip--error');
+      // ticksUntilRefresh is always an integer already — no ceil/floor needed.
+      const secLeft = Math.max(0, ticksUntilRefresh);
+      statusEl.textContent = `${t('updatingIn')} ${secLeft}${t('seconds')}`;
+    }
+  }
+}
+
+/**
+ * Stop the unified loop: clear the interval and remove the visibility handler.
+ * Called from the app teardown (pagehide) so a cached or navigated-away page
+ * does not keep ticking in the background.
+ */
+export function stopRefreshLoop() {
+  if (loopTimerId) {
+    clearInterval(loopTimerId);
+    loopTimerId = null;
+  }
+  if (_visibilityHandler) {
+    document.removeEventListener('visibilitychange', _visibilityHandler);
+    _visibilityHandler = null;
   }
 }

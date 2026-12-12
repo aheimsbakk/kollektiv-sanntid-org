@@ -28,6 +28,7 @@ import {
   doRefresh,
   startRefreshLoop,
   tickCountdowns,
+  stopRefreshLoop,
   data,
   setNumDeparturesOverride,
 } from './app/fetch-loop.js';
@@ -246,6 +247,9 @@ window.addEventListener('pagehide', () => {
   if (_teardownScrollMoreRef?.current?.destroy) {
     _teardownScrollMoreRef.current.destroy();
   }
+  // Stop the 1-second loop and the visibility handler so a cached page does
+  // not keep fetching and ticking in the background.
+  stopRefreshLoop();
 });
 
 document.addEventListener('DOMContentLoaded', init, { once: true });

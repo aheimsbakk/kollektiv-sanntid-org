@@ -223,40 +223,61 @@ export function createShareButton(getSettings) {
 
   let _resetTimer = null;
 
-  /** Show a temporary error label on the button without blocking the JS thread */
+  /**
+   * Show a temporary warning on the button without blocking the JS thread.
+   * The translated message goes to title/aria-label so the button stays
+   * compact while the reason is still available to users and screen readers.
+   */
   function showButtonError(msg) {
     clearTimeout(_resetTimer);
-    button.textContent = msg;
+    button.textContent = '⚠️';
+    button.title = msg;
+    button.setAttribute('aria-label', msg);
     _resetTimer = setTimeout(() => {
       button.textContent = UI_EMOJIS.share;
+      button.title = t('shareBoard');
+      button.setAttribute('aria-label', t('shareBoard'));
     }, 2500);
   }
 
   button.addEventListener('click', async () => {
     const settings = getSettings();
     if (!settings || !settings.STATION_NAME || !settings.STOP_ID) {
-      showButtonError('⚠️');
+      showButtonError(t('noStationToShare'));
       console.warn('[share-button] noStationToShare');
       return;
     }
 
     const encoded = encodeSettings(settings);
     if (!encoded) {
-      showButtonError('⚠️');
+      showButtonError(t('shareFailed'));
       console.warn('[share-button] shareFailed — encodeSettings returned null');
       return;
     }
 
     const url = `${window.location.origin}${window.location.pathname}?b=${encoded}`;
 
-    // Try to copy to clipboard
+    // Try to copy to clipboard. The fallback URL box is only skipped when the
+    // write actually succeeded — showing the success checkmark after a failed
+    // or unavailable clipboard would tell the user the link was copied when
+    // it was not.
+    let copied = false;
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(url);
+        copied = true;
       }
     } catch (e) {
-      // Clipboard write is a best-effort operation; failure is not fatal
+      // Clipboard write is a best-effort operation; the URL box below is the
+      // recovery path, so this is not fatal.
       console.warn('clipboard.writeText failed:', e);
+    }
+
+    if (!copied) {
+      // Clipboard unavailable (insecure context, missing API) or write failed:
+      // show the selectable URL so the user can copy it manually.
+      showUrlBox(url);
+      return;
     }
 
     // Show brief success indicator; reset any in-flight timer so repeated

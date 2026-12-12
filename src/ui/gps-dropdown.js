@@ -22,8 +22,6 @@ import {
 } from '../config.js';
 import { t } from '../i18n.js';
 
-const KNOWN_MODES = ['bus', 'tram', 'metro', 'rail', 'water', 'coach'];
-
 /**
  * Build a mode-emoji string for the given modes array.
  * Only includes known transport modes; unknown modes are silently skipped.
@@ -35,7 +33,7 @@ function getModeEmojis(modes) {
   if (!Array.isArray(modes) || modes.length === 0) return '';
   return modes
     .map((m) => String(m).toLowerCase())
-    .filter((m) => KNOWN_MODES.includes(m))
+    .filter((m) => ALL_TRANSPORT_MODES.includes(m))
     .map((m) => TRANSPORT_MODE_EMOJIS[m] || '')
     .filter(Boolean)
     .join('');

@@ -9,6 +9,7 @@
  */
 
 import { ALL_TRANSPORT_MODES } from '../config.js';
+import { fetchWithTimeout } from './http.js';
 
 const GEOCODE_REVERSE_URL = 'https://api.entur.io/geocoder/v1/reverse';
 const VALID_MODES = new Set(ALL_TRANSPORT_MODES);
@@ -113,7 +114,7 @@ export async function fetchNearbyStops({
   });
 
   try {
-    const r = await fetchFn(`${geocodeUrl}?${params}`, {
+    const r = await fetchWithTimeout(fetchFn, `${geocodeUrl}?${params}`, {
       headers: { 'ET-Client-Name': clientName },
     });
 

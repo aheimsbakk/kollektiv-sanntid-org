@@ -1,6 +1,6 @@
 // Version is defined here and in src/sw.js (service worker)
 // Both must be kept in sync - use scripts/bump-version.sh to update both
-export const VERSION = '1.42.0';
+export const VERSION = '1.43.0';
 
 // Brand name used in the options panel title and HTML <title>.
 // Intentionally not translated — this is a proper name.
@@ -29,6 +29,14 @@ export const DEFAULT_FAVORITE =
 
 // Immutable list of all transport modes for fallback when no modes are selected
 export const ALL_TRANSPORT_MODES = ['bus', 'tram', 'metro', 'rail', 'water', 'coach'];
+
+// Canonical display order for mode icons (favorites dropdown, shared helpers).
+// Single source of truth — components must not declare their own mode order.
+export const MODE_ORDER = ['bus', 'metro', 'tram', 'rail', 'water', 'coach'];
+
+// Client-side timeout for every Entur API request (ms). A hung request is
+// aborted instead of freezing the refresh loop indefinitely.
+export const API_TIMEOUT_MS = 10_000;
 
 // Transport modes checkbox grid layout for the options panel: [row][col]
 export const MODE_GRID = [
@@ -77,15 +85,6 @@ export const UI_EMOJIS = {
   footerReadme: '📘', // GitHub README link
   compass: '🧭', // GPS nearby-stops button (top-left toolbar)
   map: '🗺️', // OpenStreetMap button (top-left toolbar, below compass)
-};
-
-// Cancellation display wrapper
-// When a departure is cancelled (item.cancellation === true), the entire
-// departure line will be wrapped with these HTML tags to apply strikethrough styling.
-// The styling is defined in CSS via .departure-cancelled class.
-export const CANCELLATION_WRAPPER = {
-  open: '<span class="departure-cancelled">',
-  close: '</span>',
 };
 
 // Platform/Quay display symbols

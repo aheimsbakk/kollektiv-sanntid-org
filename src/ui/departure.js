@@ -7,7 +7,8 @@ import {
   DELAY_THRESHOLD_MS,
 } from '../config.js';
 import { formatClock } from '../time.js';
-import { emojiForMode, labelForMode } from './mode-utils.js';
+import { t } from '../i18n.js';
+import { emojiForMode } from './mode-utils.js';
 
 /**
  * Determine whether a departure is delayed.
@@ -16,8 +17,8 @@ import { emojiForMode, labelForMode } from './mode-utils.js';
  *   1. Live realtime data is present (item.realtime === true)
  *   2. Both aimed and expected departure ISO strings are available
  *   3. expectedDepartureISO − aimedDepartureISO >= DELAY_THRESHOLD_MS
- *      (expected is at least 60 s later than aimed, filtering out normal
- *      realtime tracking noise of ±30–60 s that Entur emits for on-time vehicles)
+ *      (default 2 minutes; filters out normal realtime tracking noise of
+ *      ±30–60 s that Entur emits for on-time vehicles)
  *
  * @param {Object} item - Normalised departure object from parseEnturResponse
  * @returns {boolean}
@@ -87,8 +88,9 @@ export function createDepartureNode(item) {
   const lineNumberText = item && item.publicCode ? String(item.publicCode) : '';
 
   // Determine realtime indicator and whether this departure is delayed.
-  // Delayed = realtime data present AND aimedDepartureISO < expectedDepartureISO.
-  // Delayed departures get a solid dot rendered in --danger (red) color.
+  // Delayed = realtime data present AND expectedDepartureISO − aimedDepartureISO
+  // >= DELAY_THRESHOLD_MS. Delayed departures get a solid dot rendered in
+  // --danger (red) color.
   const isDelayed = isDepartureDelayed(item);
   const indicatorSymbol = isDelayed
     ? REALTIME_INDICATORS.delayed
@@ -207,14 +209,17 @@ export function createDepartureNode(item) {
   }
 
   // Provide an accessible textual label matching the visual order (destination + mode).
-  // labelForMode from mode-utils.js replaces the local readableMode() closure.
+  // Every part is translated so screen readers announce in the UI language.
+  // Mode tokens are canonical (bus/tram/metro/rail/water/coach) and have a
+  // translation key in all supported languages.
   try {
     const platformText =
-      item && item.quay && item.quay.publicCode ? ' Platform ' + item.quay.publicCode : '';
-    const linePrefix = lineNumberText ? 'Line ' + lineNumberText + ' ' : '';
-    const modeLabel = labelForMode(mode);
-    const modeText = modeLabel ? ' ' + modeLabel : '';
-    const cancelledPrefix = isCancelled ? 'Cancelled: ' : '';
+      item && item.quay && item.quay.publicCode
+        ? ` ${t('platformLabel')} ${item.quay.publicCode}`
+        : '';
+    const linePrefix = lineNumberText ? `${t('lineLabel')} ${lineNumberText} ` : '';
+    const modeText = mode ? ` ${t(mode)}` : '';
+    const cancelledPrefix = isCancelled ? `${t('cancelledLabel')} ` : '';
     dest.setAttribute(
       'aria-label',
       cancelledPrefix + linePrefix + destinationText + modeText + platformText

@@ -6,12 +6,16 @@
  *   - Fibonacci-like progression: 1, 2, 3, 5, 8, 13, 21 (max)
  *   - Detect upward pull gesture (touch + mouse) and wheel scroll past bottom
  *   - Fire triggerLoadMore() on gesture release once threshold is met
- *   - Show ▼ "scroll for more" indicator; switches to ● at max
  *   - Reset temporary count on station change or app reload
  *
+ * The indicator DOM and its hint/loading states live in
+ * scroll-more-indicator.js; this module owns gestures, debounce, and count
+ * progression only.
+ *
  * Design constraints:
- *   - No visual drag displacement — no marginTop manipulation
- *   - No CSS transitions or snap-back animation
+ *   - No visual drag displacement — the list never moves (no marginTop
+ *     manipulation); the only motion cue is the ▼ indicator's bounce
+ *     (defined in scroll-more.css)
  *   - No external dependencies
  *   - Works on PC, Android, macOS, iOS (touch + mouse + wheel)
  *   - Resistance threshold prevents accidental loading
@@ -19,11 +23,9 @@
  */
 
 import { DEFAULTS, SCROLL_MORE } from '../config.js';
-import { t } from '../i18n.js';
+import { createScrollIndicator } from './scroll-more-indicator.js';
 
-const SCROLL_STEPS = SCROLL_MORE.SCROLL_STEPS;
 const PULL_THRESHOLD = SCROLL_MORE.PULL_THRESHOLD;
-const MAX_HINT_DURATION = SCROLL_MORE.MAX_HINT_DURATION;
 
 /**
  * Module-level reference to the active instance.
@@ -39,7 +41,7 @@ let _activeInstance = null;
  * @returns {number|null}
  */
 export function getNextStep(current) {
-  for (const step of SCROLL_STEPS) {
+  for (const step of SCROLL_MORE.SCROLL_STEPS) {
     if (step > current) return step;
   }
   return null;
@@ -51,7 +53,8 @@ export function getNextStep(current) {
  * @returns {boolean}
  */
 export function isAtMax(count) {
-  return count >= SCROLL_STEPS[SCROLL_STEPS.length - 1];
+  const steps = SCROLL_MORE.SCROLL_STEPS;
+  return count >= steps[steps.length - 1];
 }
 
 /**
@@ -84,69 +87,22 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
   /** Whether load-more threshold was reached during this gesture */
   let thresholdTriggered = false;
 
-  /** Timer for the max-reached hint auto-dismiss */
-  let maxHintTimer = null;
-
   /** Timestamp (ms) of the last load-more trigger — used for debouncing */
   let lastLoadMoreAt = 0;
 
-  // ── Indicator element ──────────────────────────────────────────────
+  // ── Indicator (owned by scroll-more-indicator.js) ─────────────────────────
 
-  const indicator = document.createElement('div');
-  indicator.className = 'scroll-more-indicator';
-  indicator.setAttribute('aria-hidden', 'true');
-
-  const arrow = document.createElement('span');
-  arrow.className = 'scroll-more-arrow';
-  arrow.textContent = SCROLL_MORE.SYMBOL_ARROW;
-
-  const label = document.createElement('span');
-  label.className = 'scroll-more-label';
-  label.textContent = t('scrollForMore');
-
-  indicator.append(arrow, label);
-
-  if (listEl.nextSibling) {
-    boardEl.insertBefore(indicator, listEl.nextSibling);
-  } else {
-    boardEl.appendChild(indicator);
-  }
-
-  updateIndicator();
-
-  // ── Helpers ────────────────────────────────────────────────────────
+  const indicator = createScrollIndicator({ boardEl, listEl });
 
   function getEffectiveCount() {
     return tempCount ?? DEFAULTS.NUM_DEPARTURES;
   }
 
   function updateIndicator() {
-    const count = getEffectiveCount();
-    if (isAtMax(count)) {
-      arrow.textContent = SCROLL_MORE.SYMBOL_MAX;
-      arrow.classList.remove('scroll-more-arrow');
-      arrow.classList.add('scroll-more-dot');
-      label.textContent = '';
-      indicator.classList.add('scroll-more-maxed');
-      indicator.classList.remove('scroll-more-loading');
-    } else {
-      arrow.textContent = SCROLL_MORE.SYMBOL_ARROW;
-      arrow.classList.remove('scroll-more-dot');
-      arrow.classList.add('scroll-more-arrow');
-      label.textContent = t('scrollForMore');
-      indicator.classList.remove('scroll-more-maxed');
-    }
+    indicator.update(isAtMax(getEffectiveCount()));
   }
 
-  /** Show temporary "for more change in ⚙️" message */
-  function showMaxHint() {
-    label.textContent = t('scrollMaxReached');
-    if (maxHintTimer) clearTimeout(maxHintTimer);
-    maxHintTimer = setTimeout(() => {
-      label.textContent = '';
-      maxHintTimer = null;
-    }, MAX_HINT_DURATION);
-  }
+  updateIndicator();
 
   /**
    * Attempt to load the next batch of departures.
@@ -164,12 +120,12 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
     const next = getNextStep(current);
 
     if (next === null) {
-      showMaxHint();
+      indicator.showMaxHint();
       return;
     }
 
     loading = true;
-    indicator.classList.add('scroll-more-loading');
+    indicator.setLoading(true);
 
     try {
       await onLoadMore(next);
@@ -179,12 +135,12 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
       // tempCount intentionally NOT advanced on failure so the user can retry
     } finally {
       loading = false;
-      indicator.classList.remove('scroll-more-loading');
+      indicator.setLoading(false);
       updateIndicator();
     }
   }
 
-  // ── Pointer (touch + mouse) handlers ───────────────────────────────
+  // ── Pointer (touch + mouse) handlers ───────────────────────────────────────
 
   /**
    * Returns true when the board fits in the viewport or the page is
@@ -228,7 +184,7 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
 
     if (rawPullDistance >= PULL_THRESHOLD && !thresholdTriggered) {
       thresholdTriggered = true;
-      indicator.classList.add('scroll-more-indicator--triggered');
+      indicator.setTriggered(true);
     }
 
     if (e.cancelable && rawPullDistance > 10) {
@@ -240,7 +196,7 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
     if (!pointerActive) return;
     pointerActive = false;
 
-    indicator.classList.remove('scroll-more-indicator--triggered');
+    indicator.setTriggered(false);
 
     if (thresholdTriggered) {
       triggerLoadMore();
@@ -250,7 +206,7 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
     thresholdTriggered = false;
   }
 
-  // ── Wheel handler (desktop) ─────────────────────────────────────────
+  // ── Wheel handler (desktop) ─────────────────────────────────────────────────
 
   let wheelAccumulator = 0;
   let wheelResetTimer = null;
@@ -275,7 +231,7 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
     }
   }
 
-  // ── Bind events ────────────────────────────────────────────────────
+  // ── Bind events ────────────────────────────────────────────────────────────
 
   boardEl.addEventListener('touchstart', onPointerDown, { passive: true });
   boardEl.addEventListener('touchmove', onPointerMove, { passive: false });
@@ -288,7 +244,7 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
 
   window.addEventListener('wheel', onWheel, { passive: true });
 
-  // ── Public API ─────────────────────────────────────────────────────
+  // ── Public API ──────────────────────────────────────────────────────────────
 
   function reset() {
     tempCount = null;
@@ -297,10 +253,6 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
     pointerActive = false;
     rawPullDistance = 0;
     thresholdTriggered = false;
-    if (maxHintTimer) {
-      clearTimeout(maxHintTimer);
-      maxHintTimer = null;
-    }
     updateIndicator();
   }
 
@@ -321,9 +273,8 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
     window.removeEventListener('mousemove', onPointerMove);
     window.removeEventListener('mouseup', onPointerEnd);
     window.removeEventListener('wheel', onWheel);
-    if (maxHintTimer) clearTimeout(maxHintTimer);
     if (wheelResetTimer) clearTimeout(wheelResetTimer);
-    indicator.remove();
+    indicator.destroy();
     _activeInstance = null;
   }
 
@@ -332,7 +283,7 @@ export function initScrollMore({ boardEl, listEl, onLoadMore }) {
     reset,
     getTemporaryCount,
     updateTranslations,
-    indicatorEl: indicator,
+    indicatorEl: indicator.el,
   };
   _activeInstance = instance;
   return instance;

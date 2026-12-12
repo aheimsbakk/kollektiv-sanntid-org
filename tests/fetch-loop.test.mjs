@@ -1,109 +1,332 @@
 /**
- * fetch-loop.test.mjs
+ * fetch-loop.test.mjs — tests for the REAL src/app/fetch-loop.js
  *
- * Tests that the unified tick loop:
- *  1. decrements the "seconds until refresh" counter on every tick
- *  2. triggers a fetch exactly when the counter reaches 0 (not before, not after)
- *  3. resets the counter to FETCH_INTERVAL immediately after the fetch is triggered
- *  4. departure countdowns and "update-in" chip are driven by the same counter
+ * Covers (per BLUEPRINT testing rules: import the module under test, no
+ * re-implementations):
+ *   1. The unified 1-second loop decrements the counter and triggers exactly
+ *      one refresh per FETCH_INTERVAL.
+ *   2. Countdown cells and the status chip update on every tick.
+ *   3. A failed refresh flips the status chip to the error state (stale data
+ *      is kept) and the next success restores the countdown.
+ *   4. A network-level failure aborts the GraphQL variant walk after ONE
+ *      request instead of firing all variants.
+ *   5. The last successful query variant is remembered and tried first.
+ *   6. stopRefreshLoop clears the interval and removes the visibility handler;
+ *      restarting the loop does not accumulate visibility listeners.
+ *
+ * Hermetic: fetch, document, localStorage, setInterval/clearInterval are
+ * stubbed; no network, no browser. Globals are restored at the end.
  */
-import assert from 'assert/strict';
+import assert from 'node:assert/strict';
 
 console.log('Running fetch-loop.test.mjs');
 
-// ── minimal stubs ──────────────────────────────────────────────────────────
-let fetchCallCount = 0;
-const stubbedDoRefresh = async () => {
-  fetchCallCount++;
+// ── Save originals so later suites in the shared runner see a clean world ────
+// localStorage is deliberately NOT saved/restored: Node 26 exposes an
+// experimental file-backed global, and reading it triggers a warning. The
+// in-memory stub below stays installed — later suites overwrite it anyway
+// (existing convention in this test suite).
+const orig = {
+  document: globalThis.document,
+  fetch: globalThis.fetch,
+  setInterval: globalThis.setInterval,
+  clearInterval: globalThis.clearInterval,
 };
 
-// Simulate the unified tick counter logic extracted from fetch-loop.js
-// (mirrors the real implementation so this test is meaningful)
-function makeLoop(fetchInterval) {
-  let ticksUntilRefresh = fetchInterval;
-  let fetches = 0;
+// ── Minimal DOM stubs ─────────────────────────────────────────────────────────
 
-  // What the unified 1-second tick does:
-  function tick(doRefreshFn) {
-    ticksUntilRefresh--;
-    if (ticksUntilRefresh <= 0) {
-      doRefreshFn(); // synchronous in this test (no await needed for counting)
-      ticksUntilRefresh = fetchInterval;
-    }
-    return ticksUntilRefresh;
-  }
-
-  return { tick, getTicksLeft: () => ticksUntilRefresh };
+function makeClassList() {
+  const set = new Set();
+  return {
+    add(c) {
+      set.add(c);
+    },
+    remove(c) {
+      set.delete(c);
+    },
+    contains(c) {
+      return set.has(c);
+    },
+    toggle(c, force) {
+      const on = force === undefined ? !set.has(c) : !!force;
+      if (on) set.add(c);
+      else set.delete(c);
+      return on;
+    },
+  };
 }
 
-// ── Test 1: counter decrements each tick ──────────────────────────────────
-{
-  const loop = makeLoop(5);
-  loop.tick(() => {});
-  assert.equal(loop.getTicksLeft(), 4, 'Counter should decrement from 5 to 4 after 1 tick');
-  loop.tick(() => {});
-  assert.equal(loop.getTicksLeft(), 3, 'Counter should decrement from 4 to 3 after 2nd tick');
+function makeElement(tag) {
+  return {
+    tag,
+    className: '',
+    textContent: '',
+    dataset: {},
+    style: {},
+    children: [],
+    firstChild: null,
+    classList: makeClassList(),
+    append(...nodes) {
+      this.children.push(...nodes);
+    },
+    appendChild(node) {
+      this.children.push(node);
+      return node;
+    },
+    removeChild(node) {
+      this.children = this.children.filter((c) => c !== node);
+      return node;
+    },
+    setAttribute() {},
+    querySelectorAll() {
+      return [];
+    },
+    querySelector() {
+      return null;
+    },
+  };
 }
 
-// ── Test 2: fetch fires exactly at tick 5, not before ─────────────────────
-{
-  let fetched = false;
-  const loop = makeLoop(5);
-  loop.tick(() => {
-    fetched = true;
-  });
-  assert(!fetched, 'No fetch at tick 1');
-  loop.tick(() => {
-    fetched = true;
-  });
-  assert(!fetched, 'No fetch at tick 2');
-  loop.tick(() => {
-    fetched = true;
-  });
-  assert(!fetched, 'No fetch at tick 3');
-  loop.tick(() => {
-    fetched = true;
-  });
-  assert(!fetched, 'No fetch at tick 4');
-  loop.tick(() => {
-    fetched = true;
-  });
-  assert(fetched, 'Fetch MUST fire at tick 5 (interval=5)');
-}
+const docListeners = {};
+globalThis.document = {
+  createElement: makeElement,
+  addEventListener(type, fn) {
+    (docListeners[type] ||= []).push(fn);
+  },
+  removeEventListener(type, fn) {
+    if (docListeners[type]) docListeners[type] = docListeners[type].filter((f) => f !== fn);
+  },
+};
+globalThis.localStorage = {
+  store: {},
+  getItem(k) {
+    return this.store[k] ?? null;
+  },
+  setItem(k, v) {
+    this.store[k] = String(v);
+  },
+};
 
-// ── Test 3: counter resets to FETCH_INTERVAL right after the fetch ─────────
-{
-  const INTERVAL = 3;
-  const loop = makeLoop(INTERVAL);
-  loop.tick(() => {}); // 2
-  loop.tick(() => {}); // 1
-  loop.tick(() => {}); // fires, resets to 3
-  assert.equal(loop.getTicksLeft(), INTERVAL, `Counter must reset to ${INTERVAL} after fetch`);
-  loop.tick(() => {}); // 2 again — proves second cycle starts fresh
-  assert.equal(loop.getTicksLeft(), INTERVAL - 1, 'Second cycle decrements normally');
-}
+// ── Timer stubs: capture the loop interval instead of running it ─────────────
 
-// ── Test 4: departure chip and status chip read the SAME counter ───────────
-// Verify the "update in" seconds matches the actual ticks remaining
-{
-  const INTERVAL = 10;
-  const loop = makeLoop(INTERVAL);
-  // After 4 ticks, 6 left
-  for (let i = 0; i < 4; i++) loop.tick(() => {});
-  const displayed = loop.getTicksLeft(); // what status chip would show
-  assert.equal(displayed, 6, 'Status chip must show 6s after 4 ticks of a 10s interval');
-}
+let intervalCb = null;
+let intervalIdCounter = 0;
+let clearedIntervalIds = [];
+globalThis.setInterval = (fn) => {
+  intervalCb = fn;
+  return ++intervalIdCounter;
+};
+globalThis.clearInterval = (id) => {
+  clearedIntervalIds.push(id);
+};
 
-// ── Test 5: fetch fires on EVERY subsequent zero, not just the first ───────
-{
-  const INTERVAL = 2;
-  let count = 0;
-  const loop = makeLoop(INTERVAL);
-  for (let i = 0; i < 6; i++)
-    loop.tick(() => {
-      count++;
+// ── Fetch stub: records every call, replies per-test ─────────────────────────
+
+let fetchCalls = [];
+let fetchImpl = async () => ({
+  ok: true,
+  headers: { get: () => 'application/json' },
+  json: async () => ({ data: { stopPlace: { estimatedCalls: [] } } }),
+});
+globalThis.fetch = async (url, opts) => {
+  fetchCalls.push({ url, opts });
+  return fetchImpl(url, opts);
+};
+
+const nextTick = () => new Promise((resolve) => setImmediate(resolve));
+
+// ── Import the real module under test ────────────────────────────────────────
+
+const { doRefresh, startRefreshLoop, tickCountdowns, stopRefreshLoop, data } = await import(
+  '../src/app/fetch-loop.js'
+);
+const { DEFAULTS } = await import('../src/config.js');
+const { t } = await import('../src/i18n.js');
+
+const origDefaults = { STOP_ID: DEFAULTS.STOP_ID, FETCH_INTERVAL: DEFAULTS.FETCH_INTERVAL };
+DEFAULTS.STOP_ID = 'NSR:StopPlace:1'; // skip the geocoder lookup path
+DEFAULTS.FETCH_INTERVAL = 3;
+
+// A list element whose countdown cells the ticker can find
+function makeListEl(cellCount = 1) {
+  const cells = [];
+  const el = makeElement('div');
+  el.className = 'departures';
+  for (let i = 0; i < cellCount; i++) {
+    const countdown = { textContent: '' };
+    cells.push({
+      dataset: { epochMs: String(Date.now() + 90_000) },
+      querySelector: (sel) => (sel === '.departure-countdown' ? countdown : null),
+      _countdown: countdown,
     });
-  assert.equal(count, 3, 'Fetch must fire 3 times in 6 ticks of a 2-tick interval');
+  }
+  el.querySelectorAll = (sel) => (sel === '.departure-time' ? cells : []);
+  el._cells = cells;
+  return el;
 }
+
+// ── Test 1: the loop ticks the counter and fires one refresh per interval ────
+{
+  fetchCalls = [];
+  const listEl = makeListEl();
+  const statusEl = makeElement('div');
+  startRefreshLoop(listEl, statusEl);
+  assert.ok(intervalCb, 'startRefreshLoop must register an interval');
+
+  intervalCb(); // tick 1 → 2 left
+  assert.equal(fetchCalls.length, 0, 'no fetch before the counter reaches zero');
+  assert.equal(statusEl.textContent, `${t('updatingIn')} 2${t('seconds')}`);
+
+  intervalCb(); // tick 2 → 1 left
+  assert.equal(fetchCalls.length, 0);
+
+  intervalCb(); // tick 3 → 0 → refresh fires, counter resets to 3
+  assert.equal(fetchCalls.length, 1, 'exactly one refresh per FETCH_INTERVAL');
+  assert.equal(statusEl.textContent, `${t('updatingIn')} 3${t('seconds')}`);
+
+  await nextTick(); // let the in-flight fetch settle
+  assert.match(
+    listEl._cells[0]._countdown.textContent,
+    /^\d{2}:\d{2}$/,
+    'countdown cell ticks every second'
+  );
+  stopRefreshLoop();
+}
+
+// ── Test 2: failed refresh → error state; network failure fires ONE request ──
+{
+  fetchCalls = [];
+  fetchImpl = async () => {
+    throw new TypeError('network down'); // fetch-level failure (TypeError)
+  };
+  const listEl = makeListEl();
+  const statusEl = makeElement('div');
+
+  await doRefresh(listEl);
+  assert.equal(fetchCalls.length, 1, 'network failure must not walk all 14 query variants');
+
+  tickCountdowns(listEl, statusEl);
+  assert.equal(statusEl.textContent, t('error'), 'status chip shows the error state after failure');
+  assert.ok(
+    statusEl.classList.contains('status-chip--error'),
+    'status chip gets the error modifier class'
+  );
+}
+
+// ── Test 3: recovery — a successful refresh restores the countdown chip ──────
+{
+  fetchCalls = [];
+  fetchImpl = async () => ({
+    ok: true,
+    headers: { get: () => 'application/json' },
+    json: async () => ({ data: { stopPlace: { estimatedCalls: [] } } }),
+  });
+  const listEl = makeListEl();
+  const statusEl = makeElement('div');
+
+  await doRefresh(listEl);
+  assert.ok(
+    Array.isArray(data) && data.length === 0,
+    'data export reflects the fresh empty result'
+  );
+  tickCountdowns(listEl, statusEl);
+  assert.equal(statusEl.classList.contains('status-chip--error'), false, 'error class cleared');
+  assert.equal(
+    statusEl.textContent,
+    `${t('updatingIn')} 3${t('seconds')}`,
+    'countdown chip restored with the reset interval'
+  );
+}
+
+// ── Test 4: variant memory — the last good variant is tried first ────────────
+{
+  // Phase A: every query shape except the base no-filter variant is rejected
+  // with a GraphQL errors array. The walk must therefore step past whatever
+  // variant memory holds (an extended variant in the shared runner, or null
+  // in a standalone run) and land on the base no-filter query.
+  fetchCalls = [];
+  fetchImpl = async (url, opts) => {
+    const query = JSON.parse(opts.body).query;
+    const isBaseNoFilter =
+      !query.includes('whiteListedModes') && !query.includes('transportSubmode');
+    if (!isBaseNoFilter) {
+      return {
+        ok: true,
+        headers: { get: () => 'application/json' },
+        json: async () => ({ errors: [{ message: 'selection rejected' }] }),
+      };
+    }
+    return {
+      ok: true,
+      headers: { get: () => 'application/json' },
+      json: async () => ({ data: { stopPlace: { estimatedCalls: [] } } }),
+    };
+  };
+  const listEl = makeListEl();
+  await doRefresh(listEl);
+  const phaseA = fetchCalls.length;
+  assert.ok(phaseA >= 2, `phase A should walk past rejected variants (got ${phaseA})`);
+  const lastQueryA = JSON.parse(fetchCalls[phaseA - 1].opts.body).query;
+  assert.ok(!lastQueryA.includes('transportSubmode'), 'phase A ends on a base variant');
+  assert.ok(!lastQueryA.includes('whiteListedModes'), 'phase A ends on the no-filter variant');
+
+  // Phase B: memory kicks in — the working variant is tried first, one request.
+  fetchCalls = [];
+  await doRefresh(listEl);
+  assert.equal(
+    fetchCalls.length,
+    1,
+    `remembered variant must be tried first (got ${fetchCalls.length})`
+  );
+  const phaseBQuery = JSON.parse(fetchCalls[0].opts.body).query;
+  assert.equal(phaseBQuery, lastQueryA, 'phase B must replay the remembered variant');
+}
+
+// ── Test 5: HttpError from a non-OK response also fails fast ─────────────────
+{
+  fetchCalls = [];
+  fetchImpl = async () => ({
+    ok: false,
+    status: 500,
+    statusText: 'Server Error',
+    headers: { get: () => 'application/json' },
+    text: async () => 'boom',
+  });
+  const listEl = makeListEl();
+  await doRefresh(listEl);
+  assert.equal(fetchCalls.length, 1, 'HTTP error must not walk all query variants');
+  tickCountdowns(listEl, makeElement('div'));
+}
+
+// ── Test 6: stopRefreshLoop + no listener accumulation on restart ────────────
+{
+  fetchImpl = async () => ({
+    ok: true,
+    headers: { get: () => 'application/json' },
+    json: async () => ({ data: { stopPlace: { estimatedCalls: [] } } }),
+  });
+  const listEl = makeListEl();
+  const statusEl = makeElement('div');
+
+  startRefreshLoop(listEl, statusEl);
+  startRefreshLoop(listEl, statusEl); // restart must replace, not accumulate
+  assert.equal(
+    (docListeners.visibilitychange || []).length,
+    1,
+    'restarting the loop must not stack visibilitychange handlers'
+  );
+
+  stopRefreshLoop();
+  assert.ok(clearedIntervalIds.length >= 1, 'stopRefreshLoop clears the interval');
+  assert.equal((docListeners.visibilitychange || []).length, 0, 'visibility handler removed');
+}
+
+// ── Restore globals and defaults for the rest of the runner ──────────────────
+DEFAULTS.STOP_ID = origDefaults.STOP_ID;
+DEFAULTS.FETCH_INTERVAL = origDefaults.FETCH_INTERVAL;
+globalThis.document = orig.document;
+globalThis.fetch = orig.fetch;
+globalThis.setInterval = orig.setInterval;
+globalThis.clearInterval = orig.clearInterval;
 
 console.log('fetch-loop.test.mjs OK');

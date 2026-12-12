@@ -41,7 +41,7 @@ Click the **📋 share** button (top left, next to the compass) to copy a sharea
 - Your current station
 - Selected transport modes
 
-When someone opens your link, the station is automatically added to their favorites.
+When someone opens your link, the station loads automatically. Saving it to your favorites is a separate step (heart button).
 
 ## Features
 

@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.43.0] - 2026-12-12
+
+- **why:** Code audit found the board could mislead users (false share success, storage crashes), hung network requests could stall the loop, and seven test suites could not fail against the real modules
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** audit, security, network, tests, refactor
+
+### Added
+
+- CI quality gate `.github/workflows/ci.yml`: runs `npm ci`, the test suite, the formatting check, and the CODEBASE sync check on every pull request and push to main
+- 10-second client-side timeout on all Entur fetches via `fetchWithTimeout` in `src/entur/http.js`; `HttpError` carries the HTTP status
+- Refresh-failure state: the header status chip shows an error after a failed fetch until the next success (`src/app/fetch-loop.js`)
+- `stopRefreshLoop()` teardown, called from the `pagehide` handler (`src/app.js`, `src/app/fetch-loop.js`)
+
+### Changed
+
+- Seven test suites now drive the real modules instead of re-implementing logic: fetch-loop, toggle-all, options-autocomplete, sw, sw-api-caching, sw-updater, footer-link
+- `fetchDepartures` remembers the last successful query variant and tries it first; network, HTTP, and parse errors fail fast after one request (`src/entur/departures.js`)
+- Split three oversized modules: `src/ui/station-storage.js`, `src/app/scroll-more-indicator.js`, `src/ui/options/autocomplete-candidates.js`
+- Adopted the updated agentic framework (`AGENTS.md`, `.opencode/agents/vibe.md`) and renamed `scripts/verify_codebase_sync.sh` to `scripts/verify-codebase-sync.sh` to match the kebab-case rule and the framework reference
+
+### Fixed
+
+- Share button no longer shows a false success checkmark: when the clipboard is unavailable or the write fails, a selectable URL box opens (`src/ui/share-button.js`)
+- Theme toggle survives blocked localStorage (private browsing) instead of breaking boot (`src/ui/theme-toggle.js`)
+- Favorites list reads validate their shape; corrupt entries are filtered instead of crashing (`src/ui/station-storage.js`)
+- OSM button opens a new tab with a same-tab fallback, matching the documented behaviour (`src/ui/osm-button.js`)
+
+### Removed
+
+- Dead code: `computeDiff` and `findKey` (`src/ui/ui.js`), `labelForMode` (`src/ui/mode-utils.js`), `CANCELLATION_WRAPPER` (`src/config.js`), the hard-coded GitHub fallback URL (`src/ui/footer.js`), and unused translation keys across all 12 languages
+
+### Security
+
+- Content-Security-Policy replaces the `'unsafe-inline'` script allowance with a SHA-256 hash (`src/index.html`)
+- i18n store and browser detector guard against inherited keys with `Object.hasOwn` (`src/i18n/store.js`, `src/i18n/detect.js`)
+
 ## [1.42.0] - 2026-11-25
 
 - **why:** Reading "when does it leave" first means the countdown; the clock time reads as the result the countdown points to
