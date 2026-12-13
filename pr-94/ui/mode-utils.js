@@ -28,5 +28,8 @@ export function emojiForMode(mode) {
   if (m.includes('water') || m.includes('ferry') || m.includes('ferje') || m.includes('boat'))
     return TRANSPORT_MODE_EMOJIS.water;
   if (m.includes('coach')) return TRANSPORT_MODE_EMOJIS.coach;
+  // Canonical 'cableway' covers the aerial family (cableway, funicular, lift);
+  // the mapper canonicalizes before this runs, so no per-member checks needed.
+  if (m.includes('cableway') || m.includes('funicular')) return TRANSPORT_MODE_EMOJIS.cableway;
   return TRANSPORT_MODE_EMOJIS.default;
 }

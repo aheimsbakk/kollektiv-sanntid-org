@@ -6,6 +6,8 @@
  * argument across different API versions.
  */
 
+import { SERVER_MODE_EXPANSION } from './modes.js';
+
 /**
  * Build a GraphQL query (and optional variables) for fetching departures.
  *
@@ -96,10 +98,15 @@ export function buildQuery(stopId, numDepartures, opts = {}) {
  * @returns {Array<{ name: string, opts: Object }>}
  */
 export function buildVariants(modes) {
-  const modesLower = modes.map((m) => String(m).toLowerCase());
-  const modesUpper = modes.map((m) => String(m).toUpperCase());
-  const singleLit = `"${modes.join(', ')}"`;
-  const quotedArr = modes.map((m) => `"${m}"`).join(',');
+  // A canonical mode can bundle several API enum values (cableway = cableway,
+  // funicular, lift). The server filter must see every member, otherwise
+  // server-filtered responses would silently omit departures the client-side
+  // filter — which runs on canonicalized modes — would have kept.
+  const expanded = modes.flatMap((m) => SERVER_MODE_EXPANSION.get(m) ?? [m]);
+  const modesLower = expanded.map((m) => String(m).toLowerCase());
+  const modesUpper = expanded.map((m) => String(m).toUpperCase());
+  const singleLit = `"${expanded.join(', ')}"`;
+  const quotedArr = expanded.map((m) => `"${m}"`).join(',');
   const enumLower = modesLower.join(',');
   const enumUpper = modesUpper.join(',');
 
