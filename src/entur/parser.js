@@ -61,7 +61,7 @@ function buildSituationText(s, lang) {
  *   mode                 {string|null}    — canonical transport mode ('bus', 'rail', …);
  *                                           the operating service's mode wins over the
  *                                           line's mode (rail-replacement → bus)
- *   quay                 {Object|null}    — { id, publicCode } or null
+ *   quay                 {Object|null}    — { id, publicCode, stopPlaceName } or null
  *   situations           {string[]}       — merged situation texts: summary as opening
  *                                           sentence followed by the description detail
  *   raw                  {Object}         — original call object (kept for downstream filtering)
@@ -89,8 +89,15 @@ export function parseEnturResponse(json, lang = 'en') {
     const predictionInaccurate = call.predictionInaccurate === true;
 
     // --- Quay / platform ---
+    // stopPlaceName is carried through because the platform label falls back
+    // to it when publicCode is absent (e.g. rail-replacement services at the
+    // sentinel quay, which Entur labels with an empty publicCode).
     const quay = call.quay
-      ? { id: call.quay.id ?? null, publicCode: call.quay.publicCode ?? null }
+      ? {
+          id: call.quay.id ?? null,
+          publicCode: call.quay.publicCode ?? null,
+          stopPlaceName: call.quay.stopPlace?.name ?? null,
+        }
       : null;
 
     // --- Service disruption texts ---

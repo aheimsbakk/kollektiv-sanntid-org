@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.44.3] - 2026-12-13
+
+- **why:** Rail-replacement services showed a blank platform cell: Entur labels their sentinel quay with an empty `publicCode`, and the board had no fallback
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** platform-label, entur, rail-replacement, departures
+
+### Added
+
+- Platform cell fallback: when the quay has no public code, the cell shows the quay's stop place name with the board station name stripped from its prefix — "Oslo S Trelastgata" on the Oslo S board shows "Trelastgata"; nothing shows when no distinguishing text remains (`src/ui/platform-label.js`, `src/ui/departure.js`)
+- The GraphQL query requests `quay.stopPlace.name` and the parser carries it as `quay.stopPlaceName` (`src/entur/query.js`, `src/entur/parser.js`)
+- `tests/platform-label.test.mjs`: 19 pure tests covering code priority, comma-core matching, token boundaries, and case-insensitivity; parser quay-normalisation case added to `tests/entur.parse.test.mjs`
+
 ## [1.44.2] - 2026-12-13
 
 - **why:** The map button opened the map in a new tab and also navigated the board tab to the map: `window.open` with `noopener` always returns null, and the code treated that as "pop-up blocked"

@@ -66,6 +66,7 @@ export function buildQuery(stopId, numDepartures, opts = {}) {
         quay {
           id
           publicCode
+          stopPlace { name }
         }
         situations {
           summary { value language }

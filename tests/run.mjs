@@ -52,6 +52,7 @@ const suites = [
   './sw-updater.test.mjs',
   './share-button-reset.test.mjs',
   './departure-delay.test.mjs',
+  './platform-label.test.mjs',
   './theme-toggle.test.mjs',
   './osm-button.test.mjs',
   './favorites-gps.test.mjs',

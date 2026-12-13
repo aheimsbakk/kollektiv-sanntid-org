@@ -150,6 +150,7 @@ work/
 │       ├── theme-toggle.js            # createThemeToggle, initTheme, getTheme (kollektiv-theme key, storage-guarded)
 │       ├── osm-button.js              # buildOsmUrl (pure), createOsmButton
 │       ├── mode-utils.js              # emojiForMode (shared across modules)
+│       ├── platform-label.js          # resolvePlatformText, stripStationPrefix (pure platform label resolution)
 │       ├── footer.js                  # createFooter, updateFooterTranslations
 │       ├── gps-dropdown.js            # createGpsButton (compass + dropdown, geolocation, destroy)
 │       └── options/                   # Options panel sub-modules
@@ -194,6 +195,7 @@ work/
     ├── entur.gps-nearby.test.mjs      # GPS nearby stops tests
     ├── autocomplete-input-wipe.test.mjs # Autocomplete input-wipe guard tests
     ├── departure-delay.test.mjs       # Departure delay detection tests
+    ├── platform-label.test.mjs        # Platform label resolution tests
     ├── theme-toggle.test.mjs          # Theme toggle + storage guard tests
     ├── theme-bootstrap.test.mjs       # Pre-paint theme bootstrap tests
     ├── options-autocomplete.test.mjs  # Options panel autocomplete tests
@@ -270,6 +272,7 @@ work/
 | Theme toggle              | `src/ui/theme-toggle.js`                    |
 | OSM map button            | `src/ui/osm-button.js`                      |
 | Mode utilities            | `src/ui/mode-utils.js`                      |
+| Platform label resolver   | `src/ui/platform-label.js`                  |
 | Footer                    | `src/ui/footer.js`                          |
 | GPS dropdown              | `src/ui/gps-dropdown.js`                    |
 | Options orchestrator      | `src/ui/options/index.js`                   |
@@ -359,6 +362,7 @@ browser. DOM and `localStorage` are replaced by stubs inside each suite.
 | Entur GPS nearby tests            | `tests/entur.gps-nearby.test.mjs`            |
 | Autocomplete input-wipe tests     | `tests/autocomplete-input-wipe.test.mjs`     |
 | Departure delay tests             | `tests/departure-delay.test.mjs`             |
+| Platform label tests              | `tests/platform-label.test.mjs`              |
 | Theme toggle tests                | `tests/theme-toggle.test.mjs`                |
 | Theme bootstrap tests             | `tests/theme-bootstrap.test.mjs`             |
 | Options autocomplete tests        | `tests/options-autocomplete.test.mjs`        |
@@ -473,7 +477,8 @@ src/app.js
 │   ├── src/ui/ui.js
 │   ├── src/ui/departure.js
 │   │   ├── src/config.js
-│   │   └── src/ui/mode-utils.js
+│   │   ├── src/ui/mode-utils.js
+│   │   └── src/ui/platform-label.js
 │   └── src/i18n.js
 ├── src/app/fetch-loop.js
 │   ├── src/config.js

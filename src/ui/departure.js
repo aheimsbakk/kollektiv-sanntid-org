@@ -9,6 +9,7 @@ import {
 import { formatClock } from '../time.js';
 import { t } from '../i18n.js';
 import { emojiForMode } from './mode-utils.js';
+import { resolvePlatformText } from './platform-label.js';
 
 /**
  * Determine whether a departure is delayed.
@@ -31,7 +32,15 @@ export function isDepartureDelayed(item) {
   return Date.parse(expected) - Date.parse(aimed) >= DELAY_THRESHOLD_MS;
 }
 
-export function createDepartureNode(item) {
+/**
+ * Build one departure row (destination cell, situations, time cell).
+ *
+ * @param {Object} item - Normalised departure object from parseEnturResponse
+ * @param {string|null} [stationName=null] - The board's station name; used to
+ *   strip a redundant stop place prefix from the platform label.
+ * @returns {Object} Node references { container, dest, time, countdown, situ, epochMs }
+ */
+export function createDepartureNode(item, stationName = null) {
   const container = document.createElement('div');
   container.className = 'departure';
   const dest = document.createElement('div');
@@ -106,22 +115,25 @@ export function createDepartureNode(item) {
     indicatorEl.setAttribute('aria-label', 'delayed');
   }
 
-  // Build platform/quay display with stacked format: {symbol}<br>{code}
-  // Symbol is selected using PLATFORM_SYMBOL_RULES from config.js
-  // Rules combine transport mode (authoritative from API) with publicCode pattern
-  // to distinguish physical quay types (e.g., bus bay vs bus gate)
+  // Build platform/quay display with stacked format: {symbol}<br>{label}
+  // The label comes from platform-label.js: the quay's public code when
+  // present, otherwise the stop place name with the board station name
+  // stripped. Symbol is selected using PLATFORM_SYMBOL_RULES from config.js
+  // Rules combine transport mode (authoritative from API) with the label
+  // pattern to distinguish physical quay types (e.g., bus bay vs bus gate).
+  // Name labels match no code pattern, so they land on the mode's fallback
+  // symbol (bus → stop, rail/metro → platform).
   let platformElement = null;
-  if (item && item.quay && item.quay.publicCode) {
-    const quayCode = String(item.quay.publicCode);
-
+  const platformText = resolvePlatformText(item ? item.quay : null, stationName);
+  if (platformText) {
     // Evaluate rules in order to select the symbol
     let symbolKey = 'default';
     for (const rule of PLATFORM_SYMBOL_RULES) {
       // Check transport mode match (if rule specifies modes)
       const modeMatches = !rule.transportMode || rule.transportMode.includes(mode);
 
-      // Check publicCode pattern match (if rule specifies a pattern)
-      const patternMatches = !rule.publicCodePattern || rule.publicCodePattern.test(quayCode);
+      // Check label pattern match (if rule specifies a pattern)
+      const patternMatches = !rule.publicCodePattern || rule.publicCodePattern.test(platformText);
 
       // If both conditions pass, use this rule's symbol
       if (modeMatches && patternMatches) {
@@ -133,13 +145,13 @@ export function createDepartureNode(item) {
     const platformSymbol = PLATFORM_SYMBOLS[symbolKey] || PLATFORM_SYMBOLS.default;
 
     // Create stacked display element — use DOM methods, never innerHTML,
-    // because quayCode originates from the Entur API (XSS prevention).
+    // because the label originates from the Entur API (XSS prevention).
     const stackedSpan = document.createElement('span');
     stackedSpan.className = 'platform-stacked';
     const symSpan = document.createElement('span');
     symSpan.textContent = platformSymbol;
     const codeSpan = document.createElement('span');
-    codeSpan.textContent = quayCode;
+    codeSpan.textContent = platformText;
     stackedSpan.append(symSpan, codeSpan);
 
     // Store the element for later insertion
@@ -213,16 +225,13 @@ export function createDepartureNode(item) {
   // Mode tokens are canonical (bus/tram/metro/rail/water/coach) and have a
   // translation key in all supported languages.
   try {
-    const platformText =
-      item && item.quay && item.quay.publicCode
-        ? ` ${t('platformLabel')} ${item.quay.publicCode}`
-        : '';
+    const platformLabel = platformText ? ` ${t('platformLabel')} ${platformText}` : '';
     const linePrefix = lineNumberText ? `${t('lineLabel')} ${lineNumberText} ` : '';
     const modeText = mode ? ` ${t(mode)}` : '';
     const cancelledPrefix = isCancelled ? `${t('cancelledLabel')} ` : '';
     dest.setAttribute(
       'aria-label',
-      cancelledPrefix + linePrefix + destinationText + modeText + platformText
+      cancelledPrefix + linePrefix + destinationText + modeText + platformLabel
     );
   } catch (err) {
     console.warn('[departure] aria-label assignment failed', err);

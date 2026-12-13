@@ -22,6 +22,7 @@ The application runs entirely in the browser with no server component. If the ex
 - GPS-based nearby stop search using browser geolocation.
 - Configurable number of upcoming departures displayed.
 - Departure line shows: destination, line number, transport mode, realtime status, scheduled vs actual time, platform/quay, and active situations.
+- Platform cell: shows the quay's public code; when the code is absent, falls back to the quay's stop place name with the board station name stripped from its prefix (the station name repeats the header). Shows nothing when no distinguishing text remains.
 - Realtime indicator: solid dot (live), hollow dot (scheduled), red dot (delayed beyond configurable threshold).
 - Cancelled departures shown with strikethrough and reduced opacity.
 - Departure display time (HH:MM, from the API expected departure time, shown in the browser's local timezone) and a live countdown, combined through a configurable time-cell template (default: `countdown → time`).
@@ -131,7 +132,7 @@ Each normalized departure object contains:
 - `cancellation` (boolean) — whether the departure is cancelled.
 - `predictionInaccurate` (boolean) — whether the prediction should be treated as unreliable.
 - `mode` (string) — canonical transport mode identifier.
-- `quay` (object) — platform/quay information with `id` and `publicCode`.
+- `quay` (object) — platform/quay information with `id`, `publicCode`, and `stopPlaceName` (the quay's stop place name; fallback source for the platform label).
 - `situations` (array) — list of active service situations.
 - `raw` (object) — the original API response fragment for debugging.
 
