@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.44.6] - 2026-12-13
+
+- **why:** The service worker precache missed `ui/platform-label.js`, so an installed PWA loaded offline after a release showed a blank board; an exhaustive test now closes that gap class, and documentation drift found in an independent audit is corrected
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** service-worker, pwa, offline, docs
+
+### Fixed
+
+- `src/sw.js`: `./ui/platform-label.js` added to the ASSETS precache list — the module `src/ui/departure.js` imports, and its absence blanked the offline board
+
+### Added
+
+- `tests/sw.test.mjs`: exhaustive two-way ASSETS check replaces the hardcoded six-file list — every file under `src/` must be precached (except `sw.js` and `sitemap.xml`), and ASSETS must not name a deleted file
+
+### Changed
+
+- `BLUEPRINT.md`: geocoder response contracts now match the implementation — flat `lat`/`lon` fields, distance in integer meters, modes as canonical strings; `CODEBASE.md`: tree lists `tests/settings-limits.test.mjs`
+- `docs/entur-apis/`: `geocorder-rev.md` renamed to `geocoder-rev.md`, `journyplanner.md` to `journeyplanner.md`; the reference comment in `src/entur/gps-search.js` updated
+- Memory entry "Service worker ASSETS sync rule" re-created with today's date; it records that the rule is now test-enforced
+
 ## [1.44.5] - 2026-12-13
 
 - **why:** The Munkelia bus quays carry an empty `publicCode` and the stop place name "Munkelia T"; stripping the station name left a bare "T" that read like a platform code

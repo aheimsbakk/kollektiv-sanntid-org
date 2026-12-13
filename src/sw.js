@@ -1,4 +1,4 @@
-const VERSION = '1.44.5';
+const VERSION = '1.44.6';
 const CACHE_NAME = `departures-v${VERSION}`;
 const ASSETS = [
   './',
@@ -54,6 +54,7 @@ const ASSETS = [
   './ui/ui.js',
   './ui/footer.js',
   './ui/departure.js',
+  './ui/platform-label.js',
   './ui/options.js',
   './ui/options/index.js',
   './ui/options/settings-store.js',

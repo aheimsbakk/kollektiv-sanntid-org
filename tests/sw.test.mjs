@@ -7,13 +7,15 @@
  * global scope (self, caches, clients, fetch) and drives the real event
  * handlers: install precache, activate cleanup, and SKIP_WAITING messaging.
  *
- * Cross-file version/asset invariants (VERSION consistency, required assets)
- * are kept — those are legitimate manifest checks, not behavior greps.
+ * Cross-file version/asset invariants (VERSION consistency, exhaustive ASSETS
+ * completeness) are kept — those are legitimate manifest checks, not behavior greps.
  *
  * Hermetic: no network, no browser. Globals are restored at the end.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 console.log('Running sw.test.mjs');
 
@@ -176,17 +178,31 @@ await import('../src/sw.js?suite=sw-behavior');
     'CACHE_NAME must derive from VERSION so releases rotate the cache'
   );
 
-  const requiredAssets = [
-    'index.html',
-    'style.css',
-    'app.js',
-    'config.js',
-    'i18n.js',
-    'manifest.webmanifest',
-  ];
-  for (const asset of requiredAssets) {
-    assert.ok(swContent.includes(`'./${asset}'`), `required asset not listed in ASSETS: ${asset}`);
-  }
+  // Exhaustive ASSETS completeness, both directions:
+  //   forward — every file shipped under src/ must be precached, except the
+  //             documented exclusions. Catches a newly added module that was
+  //             never listed (the gap that hid ui/platform-label.js).
+  //   reverse — ASSETS must not name a file that no longer exists (renames,
+  //             deletions). The './' root entry is a directory index, not a file.
+  const assetsBlock = swContent.match(/const ASSETS = \[([\s\S]*?)\];/);
+  assert.ok(assetsBlock, 'ASSETS array found in sw.js');
+  const assets = new Set([...assetsBlock[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1]));
+
+  const NOT_CACHED = new Set(['./sw.js', './sitemap.xml']);
+
+  const srcDir = fileURLToPath(new URL('../src', import.meta.url));
+  const walk = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const full = join(dir, e.name);
+      return e.isDirectory() ? walk(full) : ['./' + relative(srcDir, full).split(sep).join('/')];
+    });
+  const shippedFiles = walk(srcDir);
+
+  const missing = shippedFiles.filter((f) => !NOT_CACHED.has(f) && !assets.has(f));
+  assert.deepEqual(missing, [], `ASSETS is missing shipped files: ${missing.join(', ')}`);
+
+  const stale = [...assets].filter((a) => a !== './' && !shippedFiles.includes(a));
+  assert.deepEqual(stale, [], `ASSETS references files that no longer exist: ${stale.join(', ')}`);
 }
 
 // ── Restore globals ───────────────────────────────────────────────────────────
