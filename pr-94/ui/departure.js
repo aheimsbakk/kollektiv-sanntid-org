@@ -163,6 +163,10 @@ export function createDepartureNode(item, stationName = null) {
   // Both use a unique placeholder string that is swapped after textContent assignment.
   const PLATFORM_PLACEHOLDER = '<<<PLATFORM>>>';
   const INDICATOR_PLACEHOLDER = '<<<INDICATOR>>>';
+  // Strike boundaries live in DEPARTURE_LINE_TEMPLATE (config.js): the
+  // cancelled row strikes exactly the template text between them.
+  const STRIKE_OPEN = '{strike-open}';
+  const STRIKE_CLOSE = '{strike-close}';
   let displayText = DEPARTURE_LINE_TEMPLATE.replace('{lineNumber}', lineNumberText)
     .replace('{destination}', destinationText)
     .replace('{emoji}', emoji)
@@ -173,8 +177,34 @@ export function createDepartureNode(item, stationName = null) {
   // If departure is cancelled, wrap everything with cancellation styling.
   const isCancelled = item && item.cancellation === true;
 
+  // The cancellation strike covers exactly the template slice between the
+  // markers. Build the line span up front from that slice so the placeholder
+  // substitution below operates inside it unchanged; non-cancelled rows
+  // render without the markers.
+  let lineElement = null;
+  let preText = '';
+  let postText = '';
+  const openIdx = displayText.indexOf(STRIKE_OPEN);
+  const closeIdx = displayText.indexOf(STRIKE_CLOSE);
+  if (isCancelled && openIdx !== -1 && closeIdx > openIdx) {
+    preText = displayText.slice(0, openIdx);
+    const lineText = displayText.slice(openIdx + STRIKE_OPEN.length, closeIdx);
+    postText = displayText.slice(closeIdx + STRIKE_CLOSE.length);
+    lineElement = document.createElement('span');
+    lineElement.className = 'departure-cancelled-line';
+    lineElement.appendChild(document.createTextNode(lineText));
+  } else {
+    displayText = displayText.split(STRIKE_OPEN).join('').split(STRIKE_CLOSE).join('');
+  }
+
   try {
-    dest.textContent = displayText;
+    if (lineElement) {
+      if (preText) dest.appendChild(document.createTextNode(preText));
+      dest.appendChild(lineElement);
+      if (postText) dest.appendChild(document.createTextNode(postText));
+    } else {
+      dest.textContent = displayText;
+    }
 
     // Helper: split current text content on a placeholder and insert a DOM element.
     function insertElement(parent, placeholder, el) {

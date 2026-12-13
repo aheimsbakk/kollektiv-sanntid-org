@@ -58,9 +58,16 @@
   transform: translateY(-50%);
 }
 
+/* Cancelled rows dim the whole destination cell, but the strike itself lives
+   on .departure-cancelled-line (the content before the platform cell) so the
+   line stops at the mode emoji and never crosses the gap or the platform
+   glyphs. */
 .departure-cancelled {
-  text-decoration: line-through;
   opacity: 0.6;
+}
+
+.departure-cancelled .departure-cancelled-line {
+  text-decoration: line-through;
 }
 
 /* Delayed departure indicator: solid dot rendered in --danger (red).

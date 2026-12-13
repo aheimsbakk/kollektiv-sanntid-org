@@ -1,6 +1,6 @@
 // Version is defined here and in src/sw.js (service worker)
 // Both must be kept in sync - use scripts/bump-version.sh to update both
-export const VERSION = '1.44.3';
+export const VERSION = '1.44.4';
 
 // Brand name used in the options panel title and HTML <title>.
 // Intentionally not translated — this is a proper name.
@@ -153,6 +153,10 @@ export const PLATFORM_SYMBOL_RULES = [
 //   {emoji}        - Transport mode emoji (e.g., 🚅, 🚌, 🚇)
 //   {platform}     - Platform/gate display (stacked symbol+code)
 //   {indicator}    - Realtime indicator (● for live data, ○ for scheduled)
+//   {strike-open}  - Start of the cancellation strike range: cancelled rows
+//                    strike exactly the text between {strike-open} and
+//                    {strike-close}; non-cancelled rows render without them
+//   {strike-close} - End of the cancellation strike range
 //
 // Template examples:
 //   '{lineNumber} · {destination} {emoji}{platform}'       - Line first (old format)
@@ -161,7 +165,8 @@ export const PLATFORM_SYMBOL_RULES = [
 //   '{emoji} {lineNumber} - {destination}{platform}'       - Emoji first
 //
 // Note: {platform} is automatically empty if no platform info is available
-export const DEPARTURE_LINE_TEMPLATE = '{destination} {indicator} {lineNumber} {emoji} {platform}';
+export const DEPARTURE_LINE_TEMPLATE =
+  '{strike-open}{destination} {indicator} {lineNumber} {emoji}{strike-close} {platform}';
 
 // Departure time cell display template
 // Available placeholders:
