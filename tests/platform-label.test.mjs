@@ -7,10 +7,14 @@
  *   2. otherwise the quay's stop place name with the board station name
  *      stripped from its prefix ("Oslo S Trelastgata" on the Oslo S board
  *      shows "Trelastgata" — the station name repeats the header),
- *   3. nothing when no distinguishing text remains.
+ *   3. nothing when no distinguishing text remains,
+ *   4. nothing when the remainder is a single character — a stop-name suffix
+ *      (the "T" in "Munkelia T") that only looks like a platform code.
  *
  * Motivating data: Entur returns publicCode "" for rail-replacement services
  * at the sentinel quay NSR:Quay:1, whose stop place is "Oslo S Trelastgata".
+ * Entur also names bus quays at metro stations "<station> T" (Munkelia:
+ * quay NSR:Quay:10671, stop place "Munkelia T", publicCode "").
  */
 
 import assert from 'assert/strict';
@@ -76,6 +80,17 @@ assert.equal(resolvePlatformText(QUAY('13', 'Oslo S'), 'Oslo S'), '13');
 
 // Test 15: null code + real name → stripped name
 assert.equal(resolvePlatformText(QUAY(null, 'Oslo S Trelastgata'), 'Oslo S'), 'Trelastgata');
+
+// Test 20: single-character remainder is a stop-name suffix, not a platform —
+// the Munkelia bus quays (empty code, stop place "Munkelia T") show nothing
+assert.equal(resolvePlatformText(QUAY('', 'Munkelia T'), 'Munkelia'), null);
+
+// Test 21: a remainder of two or more characters still shows
+assert.equal(resolvePlatformText(QUAY('', 'Munkelia T-bane'), 'Munkelia'), 'T-bane');
+
+// Test 22: the minimum length guards only the name fallback — a one-character
+// public code still shows (metro platform "1")
+assert.equal(resolvePlatformText(QUAY('1', 'Munkelia'), 'Munkelia'), '1');
 
 // ── stripStationPrefix ────────────────────────────────────────────────────────
 

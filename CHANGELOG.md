@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.44.5] - 2026-12-13
+
+- **why:** The Munkelia bus quays carry an empty `publicCode` and the stop place name "Munkelia T"; stripping the station name left a bare "T" that read like a platform code
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** platform-label, entur, departures
+
+### Fixed
+
+- The platform name fallback shows nothing when the stripped remainder is a single character: `MIN_FALLBACK_LENGTH` (2) guards the stop-place-name path in `resolvePlatformText`; one-character public codes still show (`src/ui/platform-label.js`)
+
+### Added
+
+- `tests/platform-label.test.mjs`: regression tests — single-character remainder (Munkelia "T") shows nothing, two-or-more-character remainders still show, one-character public codes are unaffected
+- `BLUEPRINT.md` platform-cell rule and `README.md` fallback description now state the two-character minimum
+
 ## [1.44.4] - 2026-12-13
 
 - **why:** The cancellation strike sat on the wrapper and crossed the whitespace gap and the platform glyphs; the strike range is now declared in the line template instead of derived in code

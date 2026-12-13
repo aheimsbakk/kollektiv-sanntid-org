@@ -63,7 +63,7 @@ The app displays upcoming departures with:
 - **Line number and destination** for each service (e.g., "Ski ● L2 🚅")
 - **Realtime indicators** — ● solid dot for live tracking, ○ hollow dot for scheduled times, ● red solit dot for delayed
 - **Delay indicator** — the indicator changes to a **red dot** (●) when a live-tracked departure is running **2 minutes or more late**. Only shown when realtime tracking is active and the expected departure is at least 120 seconds after the originally scheduled time. Small adjustments under 2 minutes are treated as normal tracking noise and do not trigger the delay symbol.
-- **Platform/gate information** — shows platforms (⚏10), gates (◆A), or stops (▪B) where available. When a service has no platform code — for example a rail-replacement bus — the cell shows the stop name instead, minus the station name already in the header (e.g. "Trelastgata" rather than "Oslo S Trelastgata")
+- **Platform/gate information** — shows platforms (⚏10), gates (◆A), or stops (▪B) where available. When a service has no platform code — for example a rail-replacement bus — the cell shows the stop name instead, minus the station name already in the header (e.g. "Trelastgata" rather than "Oslo S Trelastgata"). A one-character remainder is a stop-name suffix (e.g. "Munkelia T"), not a platform, and shows nothing
 - **Departure time and countdown** — a live countdown and the expected departure clock time (HH:MM), shown together, for example `03:20 → 14:05`
 - **Transport icons** (🚌 🚋 🚇 🚅 🛳️ 🚍) to identify the vehicle type
 - **Cancellation notices** — cancelled departures appear with strikethrough and reduced opacity
