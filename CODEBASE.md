@@ -172,6 +172,7 @@ work/
     ├── share-button-reset.test.mjs    # Share button reset + clipboard fallback tests
     ├── share-link.test.mjs            # Share link encoding/decoding tests
     ├── share-gps.test.mjs             # Share link GPS coordinate tests
+    ├── settings-limits.test.mjs       # Settings limits tests
     ├── favorites.test.mjs             # Favorites CRUD tests
     ├── favorites-gps.test.mjs         # Favorites GPS coordinate tests
     ├── remove-favorites.test.mjs      # Remove favorites tests

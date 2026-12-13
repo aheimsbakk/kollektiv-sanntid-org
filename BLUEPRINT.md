@@ -168,8 +168,8 @@ Each situation is rendered as a single string:
 
 ### Geocoder Response Contract
 
-- Autocomplete returns a list of venue results. Each result has `name`, `id`, and `coordinates` (latitude, longitude). The full API response is available as `raw`.
-- GPS reverse search returns a list of nearby stops. Each result has `name`, `id`, `distance` (kilometers as float), `coordinates`, and `modes` (array of mode objects).
+- Autocomplete returns a list of venue results. Each result has `id`, `title`, `name`, `lat`, and `lon` (WGS 84; null when the feature carries no geometry). The full API feature is available as `raw`.
+- GPS reverse search returns a list of nearby stops. Each result has `id`, `name`, `distance` (integer meters; null when unavailable), `lat`, `lon` (WGS 84), and `modes` (array of canonical mode strings).
 
 ## Persistence
 
