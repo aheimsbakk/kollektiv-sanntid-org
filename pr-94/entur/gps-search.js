@@ -15,7 +15,7 @@ const GEOCODE_REVERSE_URL = 'https://api.entur.io/geocoder/v1/reverse';
 const VALID_MODES = new Set(ALL_TRANSPORT_MODES);
 
 /**
- * Maps every Entur Geocoder venue category (docs/entur-apis/geocorder-rev.md)
+ * Maps every Entur Geocoder venue category (docs/entur-apis/geocoder-rev.md)
  * to a JourneyPlanner transport mode name used in this app.
  *
  * Unmapped categories (intentionally omitted — no matching VALID_MODES entry):
