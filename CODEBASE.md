@@ -196,6 +196,7 @@ work/
     ├── autocomplete-input-wipe.test.mjs # Autocomplete input-wipe guard tests
     ├── departure-delay.test.mjs       # Departure delay detection tests
     ├── platform-label.test.mjs        # Platform label resolution tests
+    ├── departure-cancelled-line.test.mjs # Cancelled-strike placement tests
     ├── theme-toggle.test.mjs          # Theme toggle + storage guard tests
     ├── theme-bootstrap.test.mjs       # Pre-paint theme bootstrap tests
     ├── options-autocomplete.test.mjs  # Options panel autocomplete tests
@@ -363,6 +364,7 @@ browser. DOM and `localStorage` are replaced by stubs inside each suite.
 | Autocomplete input-wipe tests     | `tests/autocomplete-input-wipe.test.mjs`     |
 | Departure delay tests             | `tests/departure-delay.test.mjs`             |
 | Platform label tests              | `tests/platform-label.test.mjs`              |
+| Cancelled strike placement tests  | `tests/departure-cancelled-line.test.mjs`    |
 | Theme toggle tests                | `tests/theme-toggle.test.mjs`                |
 | Theme bootstrap tests             | `tests/theme-bootstrap.test.mjs`             |
 | Options autocomplete tests        | `tests/options-autocomplete.test.mjs`        |

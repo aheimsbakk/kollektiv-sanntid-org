@@ -53,6 +53,7 @@ const suites = [
   './share-button-reset.test.mjs',
   './departure-delay.test.mjs',
   './platform-label.test.mjs',
+  './departure-cancelled-line.test.mjs',
   './theme-toggle.test.mjs',
   './osm-button.test.mjs',
   './favorites-gps.test.mjs',

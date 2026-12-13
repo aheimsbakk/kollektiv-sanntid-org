@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.44.4] - 2026-12-13
+
+- **why:** The cancellation strike sat on the wrapper and crossed the whitespace gap and the platform glyphs; the strike range is now declared in the line template instead of derived in code
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** cancelled, departures, template, styling
+
+### Added
+
+- `{strike-open}` / `{strike-close}` placeholders in `DEPARTURE_LINE_TEMPLATE` bound the cancellation strike range; non-cancelled rows render without the markers (`src/config.js`)
+- `tests/departure-cancelled-line.test.mjs`: strike-range structure, gap and platform left unstruck, markers never leak into rendered text
+
+### Changed
+
+- The cancellation strike stops at the mode emoji: the line covers the template slice between the markers, while the gap and the platform cell stay dimmed but unstruck (`src/ui/departure.js`, `src/css/departures.css`)
+
 ## [1.44.3] - 2026-12-13
 
 - **why:** Rail-replacement services showed a blank platform cell: Entur labels their sentinel quay with an empty `publicCode`, and the board had no fallback
