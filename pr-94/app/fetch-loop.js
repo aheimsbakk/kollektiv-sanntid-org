@@ -115,7 +115,10 @@ export async function doRefresh(listEl) {
         })
       : [];
 
-    renderDepartures(listEl, fresh);
+    // Pass the station snapshot taken before the fetch: the platform label
+    // strips this name from quay stop place names, and the snapshot matches
+    // the station context the data was fetched for (see TOCTOU note above).
+    renderDepartures(listEl, fresh, stationName);
     data = fresh;
     lastRefreshFailed = false;
     return true;
