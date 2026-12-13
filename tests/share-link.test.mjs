@@ -233,7 +233,15 @@ const { getRecentStations, addRecentStation } = await import('../src/ui/station-
   assert.equal(decoded.stationName, 'Test');
   assert.equal(decoded.stopId, 'ID-1');
   // Empty modes defaults to all modes
-  assert.deepEqual(decoded.transportModes, ['bus', 'tram', 'metro', 'rail', 'water', 'coach']);
+  assert.deepEqual(decoded.transportModes, [
+    'bus',
+    'tram',
+    'metro',
+    'rail',
+    'water',
+    'coach',
+    'cableway',
+  ]);
 }
 
 // Test 6: Decode invalid/corrupted share link

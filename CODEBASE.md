@@ -102,7 +102,7 @@ work/
 │   │   └── sw-updater.js              # SW registration, update toast, controllerchange + fallback reload
 │   ├── entur/                         # Entur API client modules
 │   │   ├── index.js                   # Public facade: exports parseEnturResponse, fetchDepartures, lookupStopId, searchStations, fetchNearbyStops
-│   │   ├── modes.js                   # CANONICAL_MODE_MAP, mapTokenToCanonical, extractString, detectModeFromRaw
+│   │   ├── modes.js                   # CANONICAL_MODE_MAP, SERVER_MODE_EXPANSION, mapTokenToCanonical, extractString, detectModeFromRaw
 │   │   ├── parser.js                  # parseEnturResponse (pure function; service-mode-first mode resolution, language-priority situation text)
 │   │   ├── query.js                   # buildQuery, buildVariants (14 GraphQL query variant forms)
 │   │   ├── http.js                    # getContentType, postAndParse, fetchWithTimeout, HttpError (network transport + client-side timeout)
@@ -186,6 +186,8 @@ work/
     ├── entur.parse.test.mjs           # Entur response parser tests
     ├── entur.parse.mode.test.mjs      # Mode parsing tests
     ├── entur.modes.test.mjs           # Mode mapping tests
+    ├── entur.cableway.test.mjs        # Combined aerial mode (cableway/funicular/lift) tests
+    ├── entur.cableway.real.test.mjs   # Live-API aerial mode test (manual, not in run.mjs)
     ├── entur.query.line.test.mjs      # Query builder tests
     ├── entur.empty.test.mjs           # Empty response tests
     ├── entur.fetch.test.mjs           # Fetch orchestration, timeouts, fail-fast tests
@@ -354,6 +356,8 @@ browser. DOM and `localStorage` are replaced by stubs inside each suite.
 | Entur parser tests                | `tests/entur.parse.test.mjs`                 |
 | Entur parse mode tests            | `tests/entur.parse.mode.test.mjs`            |
 | Entur modes tests                 | `tests/entur.modes.test.mjs`                 |
+| Entur cableway tests              | `tests/entur.cableway.test.mjs`              |
+| Entur cableway real-API tests     | `tests/entur.cableway.real.test.mjs`         |
 | Entur query tests                 | `tests/entur.query.line.test.mjs`            |
 | Entur empty tests                 | `tests/entur.empty.test.mjs`                 |
 | Entur fetch tests                 | `tests/entur.fetch.test.mjs`                 |

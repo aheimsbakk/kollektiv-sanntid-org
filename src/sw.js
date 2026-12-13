@@ -1,4 +1,4 @@
-const VERSION = '1.44.6';
+const VERSION = '1.45.0';
 const CACHE_NAME = `departures-v${VERSION}`;
 const ASSETS = [
   './',

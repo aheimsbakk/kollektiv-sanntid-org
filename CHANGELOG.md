@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.45.0] - 2026-12-13
+
+- **why:** Funicular, cableway and lift departures fell through to the raw text scan, classified as null and were silently dropped whenever a mode filter was active; they are now one selectable user-facing mode
+- **model:** z-ai/glm-5.3-flash
+- **tags:** entur, mode-mapper, cableway, i18n, gps
+
+### Added
+
+- Combined aerial mode `cableway` covering the API enum values `cableway`, `funicular` and `lift`: explicit entries in `CANONICAL_MODE_MAP` (`src/entur/modes.js`), emoji 🚡 (`src/config.js`, `src/ui/mode-utils.js`), checkbox in the options grid, and labels in all 12 languages (`src/i18n/translations.js`)
+- `SERVER_MODE_EXPANSION` (`src/entur/modes.js`) and expansion in `buildVariants` (`src/entur/query.js`): the server-side `whiteListedModes` filter receives all three family members, so filtered and unfiltered responses agree
+- Explicit map entries `trolleybus → bus` and `monorail → rail`, previously substring accidents
+- `tests/entur.cableway.test.mjs`: canonicalization, emoji, filter expansion, end-to-end parse, GPS extraction; registered in `tests/run.mjs`
+- `tests/entur.cableway.real.test.mjs`: manual live-API test against Hafjell Alpinsenter Gondol (10/10 departures classify as `cableway`; bus filter excludes them) and Fløibanen
+- Memory entry "Substring mode matcher needs future rework" — the `includes()` matcher dates to the first mode-detection commit and the raw scan still reads free text; exact-match-first and a key-filtered scan are planned follow-ups
+
+### Changed
+
+- `src/entur/gps-search.js`: geocoder venue modes canonicalize through `mapTokenToCanonical` (funicular → cableway); `liftStation` category now maps to `cableway` instead of being skipped
+- `src/config.js`: `DEFAULTS.TRANSPORT_MODES`, `ALL_TRANSPORT_MODES`, `MODE_ORDER`, `MODE_GRID` include `cableway`; default favorite link re-encoded with the new mode
+- `BLUEPRINT.md`: Mode Mapper and Query Builder sections document the combined mode and the server-filter expansion; `CODEBASE.md` lists the new test files
+- `tests/transport-mode-labels.test.mjs` and `tests/share-link.test.mjs` updated to the 7-mode lists
+
 ## [1.44.6] - 2026-12-13
 
 - **why:** The service worker precache missed `ui/platform-label.js`, so an installed PWA loaded offline after a release showed a blank board; an exhaustive test now closes that gap class, and documentation drift found in an independent audit is corrected

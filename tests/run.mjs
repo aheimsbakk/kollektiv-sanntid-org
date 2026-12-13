@@ -27,6 +27,7 @@ const suites = [
   './entur.parse.test.mjs',
   './entur.fetch.test.mjs',
   './entur.modes.test.mjs',
+  './entur.cableway.test.mjs',
   './entur.query.line.test.mjs',
   './entur.parse.mode.test.mjs',
   './entur.lookup.test.mjs',

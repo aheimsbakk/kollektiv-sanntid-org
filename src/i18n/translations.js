@@ -34,6 +34,7 @@ const translations = {
     rail: 'Train',
     water: 'Water',
     coach: 'Coach',
+    cableway: 'Cableway',
 
     // Toast messages
     settingsApplied: 'Settings applied',
@@ -123,6 +124,7 @@ const translations = {
     rail: 'Tog',
     water: 'Båt',
     coach: 'Ekspressbuss',
+    cableway: 'Taubane',
 
     // Toast messages
     settingsApplied: 'Innstillinger lagret',
@@ -212,6 +214,7 @@ const translations = {
     rail: 'Zug',
     water: 'Schiff',
     coach: 'Reisebus',
+    cableway: 'Seilbahn',
 
     // Toast messages
     settingsApplied: 'Einstellungen gespeichert',
@@ -301,6 +304,7 @@ const translations = {
     rail: 'Tren',
     water: 'Barco',
     coach: 'Autocar',
+    cableway: 'Teleférico',
 
     // Toast messages
     settingsApplied: 'Configuración aplicada',
@@ -390,6 +394,7 @@ const translations = {
     rail: 'Treno',
     water: 'Nave',
     coach: 'Pullman',
+    cableway: 'Funivia',
 
     // Toast messages
     settingsApplied: 'Impostazioni applicate',
@@ -479,6 +484,7 @@ const translations = {
     rail: 'Τρένο',
     water: 'Πλοίο',
     coach: 'Πούλμαν',
+    cableway: 'Τελεφερίκ',
 
     // Toast messages
     settingsApplied: 'Οι ρυθμίσεις εφαρμόστηκαν',
@@ -568,6 +574,7 @@ const translations = {
     rail: 'قطار',
     water: 'کشتی',
     coach: 'اتوبوس بین‌شهری',
+    cableway: 'تله‌کابین',
 
     // Toast messages
     settingsApplied: 'تنظیمات اعمال شد',
@@ -657,6 +664,7 @@ const translations = {
     rail: 'रेल',
     water: 'जलयान',
     coach: 'कोच',
+    cableway: 'केबल कार',
 
     // Toast messages
     settingsApplied: 'सेटिंग्स लागू की गईं',
@@ -746,6 +754,7 @@ const translations = {
     rail: 'Lest',
     water: 'Skip',
     coach: 'Hraðbraut',
+    cableway: 'Lyfta',
 
     // Toast messages
     settingsApplied: 'Stillingar vistaðar',
@@ -835,6 +844,7 @@ const translations = {
     rail: 'Поїзд',
     water: 'Судно',
     coach: 'Міжміський автобус',
+    cableway: 'Канатна дорога',
 
     // Toast messages
     settingsApplied: 'Налаштування застосовано',
@@ -924,6 +934,7 @@ const translations = {
     rail: 'Train',
     water: 'Bateau',
     coach: 'Autocar',
+    cableway: 'Téléphérique',
 
     // Toast messages
     settingsApplied: 'Paramètres appliqués',
@@ -1013,6 +1024,7 @@ const translations = {
     rail: 'Pociąg',
     water: 'Statek',
     coach: 'Autokar',
+    cableway: 'Kolej linowa',
 
     // Toast messages
     settingsApplied: 'Ustawienia zastosowane',

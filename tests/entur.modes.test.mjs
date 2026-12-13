@@ -1,5 +1,6 @@
 import assert from 'assert/strict';
 import { fetchDepartures } from '../src/entur/index.js';
+import { mapTokenToCanonical } from '../src/entur/modes.js';
 
 console.log('Running entur.modes.test.mjs');
 
@@ -32,3 +33,13 @@ assert(typeof q === 'string', 'query should be a string');
 assert(/whiteListedModes/.test(q), 'query should contain whiteListedModes');
 
 console.log('entur.modes.test.mjs OK');
+
+// ── Explicit enum token mapping ──────────────────────────────────────────────
+// JourneyPlanner TransportMode enum values that are not user-facing modes on
+// their own must resolve through explicit map entries, not substring luck.
+assert.strictEqual(mapTokenToCanonical('trolleybus'), 'bus');
+assert.strictEqual(mapTokenToCanonical('monorail'), 'rail');
+// Sanity: the explicit aerial-family entries behave the same.
+assert.strictEqual(mapTokenToCanonical('funicular'), 'cableway');
+
+console.log('  ✓ trolleybus→bus, monorail→rail, funicular→cableway are explicit entries');

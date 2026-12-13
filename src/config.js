@@ -1,6 +1,6 @@
 // Version is defined here and in src/sw.js (service worker)
 // Both must be kept in sync - use scripts/bump-version.sh to update both
-export const VERSION = '1.44.6';
+export const VERSION = '1.45.0';
 
 // Brand name used in the options panel title and HTML <title>.
 // Intentionally not translated — this is a proper name.
@@ -16,7 +16,7 @@ export const DEFAULTS = {
   NUM_DEPARTURES: 5,
   NUM_FAVORITES: 8,
   FETCH_INTERVAL: 60,
-  TRANSPORT_MODES: ['bus', 'tram', 'metro', 'rail', 'water', 'coach'],
+  TRANSPORT_MODES: ['bus', 'tram', 'metro', 'rail', 'water', 'coach', 'cableway'],
   CLIENT_NAME: 'kollektiv-sanntid-org',
   API_URL: 'https://api.entur.io/journey-planner/v3/graphql',
   GITHUB_URL: 'https://github.com/aheimsbakk/kollektiv-sanntid-org/#kollektivsanntidorg',
@@ -26,7 +26,7 @@ export const DEFAULTS = {
 // (5-element format: [name, stopId, modes, lat, lon]).
 // Used when user has no favorites stored. Set to null to disable.
 export const DEFAULT_FAVORITE =
-  'WyJPc2xvIFMiLCJOU1I6U3RvcFBsYWNlOjU5ODcyIixbInRyYW0iLCJidXMiLCJtZXRybyIsImNvYWNoIiwicmFpbCIsIndhdGVyIl0sNTkuOTEwMzU3LDEwLjc1MzA1MV0';
+  'WyJPc2xvIFMiLCJOU1I6U3RvcFBsYWNlOjU5ODcyIixbInRyYW0iLCJidXMiLCJtZXRybyIsImNvYWNoIiwicmFpbCIsIndhdGVyIiwiY2FibGV3YXkiXSw1OS45MTAzNTcsMTAuNzUzMDUxXQ';
 
 // Shared numeric limits for user-settable settings. One source of truth for
 // the options panel inputs, the storage loader, and the share-link decoder,
@@ -38,23 +38,21 @@ export const SETTINGS_LIMITS = {
   FETCH_INTERVAL_MAX: 600,
 };
 
-// Immutable list of all transport modes for fallback when no modes are selected
-export const ALL_TRANSPORT_MODES = ['bus', 'tram', 'metro', 'rail', 'water', 'coach'];
+// Immutable list of all transport modes for fallback when no modes are selected.
+// 'cableway' is a user-facing family: the API modes cableway, funicular and
+// lift all canonicalize to it (see src/entur/modes.js).
+export const ALL_TRANSPORT_MODES = ['bus', 'tram', 'metro', 'rail', 'water', 'coach', 'cableway'];
 
 // Canonical display order for mode icons (favorites dropdown, shared helpers).
 // Single source of truth — components must not declare their own mode order.
-export const MODE_ORDER = ['bus', 'metro', 'tram', 'rail', 'water', 'coach'];
+export const MODE_ORDER = ['bus', 'metro', 'tram', 'rail', 'water', 'coach', 'cableway'];
 
 // Client-side timeout for every Entur API request (ms). A hung request is
 // aborted instead of freezing the refresh loop indefinitely.
 export const API_TIMEOUT_MS = 10_000;
 
 // Transport modes checkbox grid layout for the options panel: [row][col]
-export const MODE_GRID = [
-  ['tram', 'bus'],
-  ['metro', 'coach'],
-  ['rail', 'water'],
-];
+export const MODE_GRID = [['tram', 'bus'], ['metro', 'coach'], ['rail', 'water'], ['cableway']];
 
 // Realtime data indicators
 // Used in the departure line template via {indicator} placeholder
@@ -79,6 +77,7 @@ export const TRANSPORT_MODE_EMOJIS = {
   rail: '🚅',
   water: '🛳️',
   coach: '🚍',
+  cableway: '🚡',
   default: '🚆', // Fallback for unknown transport types
 };
 

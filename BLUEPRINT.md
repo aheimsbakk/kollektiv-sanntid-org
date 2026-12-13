@@ -60,9 +60,9 @@ The application runs entirely in the browser with no server component. If the ex
 ### Data Access Layer
 
 - **API Client Facade** — public entry point for all external data operations.
-- **Mode Mapper** — canonicalizes transport mode tokens from raw API responses into a consistent internal representation. The operating service's own mode resolves before the line's mode, so rail-replacement services are reported as the vehicle that operates them (bus, not rail) — the same field the API's mode filter matches on. Falls back to line mode, legacy journey fields, a line-code heuristic, and finally a recursive scan for nested mode fields.
+- **Mode Mapper** — canonicalizes transport mode tokens from raw API responses into a consistent internal representation. The operating service's own mode resolves before the line's mode, so rail-replacement services are reported as the vehicle that operates them (bus, not rail) — the same field the API's mode filter matches on. Falls back to line mode, legacy journey fields, a line-code heuristic, and finally a recursive scan for nested mode fields. Aerial modes (cableway, funicular, lift) canonicalize into one user-facing mode, `cableway`.
 - **Response Parser** — transforms raw API response into normalized departure objects. Selects situation text by language priority and merges each situation into a single display string.
-- **Query Builder** — constructs GraphQL queries with multiple variant forms for API compatibility. Tries variants in sequence until one succeeds.
+- **Query Builder** — constructs GraphQL queries with multiple variant forms for API compatibility. Tries variants in sequence until one succeeds. When building the server-side mode filter, a user-facing mode that bundles several API modes (cableway) is expanded to all of its API modes, so the server filter and the client-side classification agree.
 - **HTTP Transport** — handles network requests with content-type detection. Abort support is provided by the caller (geocoder) using AbortController, not at the transport layer.
 - **Departure Fetcher** — orchestrates the query, transport, and parsing pipeline. Applies client-side mode filtering with recursive raw scan fallback.
 - **Geocoder** — station search via autocomplete API with client-side relevance scoring. Filters results by venue type.

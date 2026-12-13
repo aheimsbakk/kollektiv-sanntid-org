@@ -13,3 +13,4 @@
 | OSM map button double-open fixed: noopener makes window.open always return null | warning  | high       | osm-button, popup, window-open, noopener      |         | archive/2026-12-13-osm-button-double-open.md           |
 | Entur rail-replacement quay: sentinel NSR:Quay:1 with empty publicCode          | fact     | medium     | entur, quay, rail-replacement, platform-label |         | archive/2026-12-13-entur-quay-sentinel.md              |
 | Munkelia bus quay: empty publicCode + stop place suffix T                       | fact     | medium     | entur, quay, platform-label, munkelia         |         | archive/2026-12-13-munkelia-quay-suffix-fallback.md    |
+| Substring mode matcher needs future rework                                      | warning  | high       | entur, mode-mapper, substring, false-positive |         | archive/2026-12-13-substring-mode-matcher.md           |
