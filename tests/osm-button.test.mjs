@@ -3,9 +3,11 @@
  *
  * buildOsmUrl is a pure function, so those tests need no mocks. The click
  * tests drive createOsmButton() through a minimal DOM stub and assert the
- * new-tab contract (README + BLUEPRINT promise a new tab), the same-tab
- * fallback when the browser blocks the pop-up, and the translated no-coords
- * status message.
+ * new-tab contract (README + BLUEPRINT promise a new tab), that the board
+ * tab is never navigated whatever window.open returns, and the translated
+ * no-coords status message. The stub models the real browser contract:
+ * with `noopener` in the feature list, window.open() returns null even when
+ * the tab opened successfully.
  *
  * Tests are hermetic (no real DOM, no fetch, no real tabs/timers).
  */
@@ -143,11 +145,15 @@ const { t } = await import('../src/i18n.js');
 
 const clickEvent = { stopPropagation() {} };
 
-// Test 7: with coordinates the map opens in a NEW TAB (no same-tab navigation)
+// Test 7: with coordinates the map opens in a NEW TAB and the board tab is
+// NOT navigated. The stub returns null to model the real browser contract:
+// with `noopener` in the feature list, window.open() returns null even when
+// the tab opened successfully.
 {
   const btn = createOsmButton(() => ({ lat: 59.9111, lon: 10.7528 }));
   openCalls.length = 0;
   window.location.href = '';
+  openResult = null; // real noopener contract: always null
 
   btn.dispatch('click', clickEvent);
 
@@ -157,22 +163,31 @@ const clickEvent = { stopPropagation() {} };
   assert.ok(url.includes('mlat=59.911100'), 'URL carries the station coordinates');
   assert.equal(target, '_blank', 'map must open in a new tab (README promise)');
   assert.equal(features, 'noopener,noreferrer', 'new tab is sandboxed from the opener');
-  assert.equal(window.location.href, '', 'no same-tab fallback when the tab opened');
+  assert.equal(window.location.href, '', 'board tab must not navigate (BLUEPRINT: new tab only)');
 }
 
-// Test 8: blocked pop-up falls back to same-tab navigation
+// Test 8 (regression, 2026-12-13): the board tab must never navigate to the
+// map, whatever window.open returns. Real browsers return null for every
+// noopener call, so a return-value check cannot tell "blocked" from
+// "opened". The old `if (!opened) location.href = url` fallback therefore
+// fired on every click and hijacked the board tab.
 {
-  const btn = createOsmButton(() => ({ lat: 59.9111, lon: 10.7528 }));
-  openResult = null; // browser blocked the pop-up
-  window.location.href = '';
+  for (const result of [null, { fake: 'window' }]) {
+    const btn = createOsmButton(() => ({ lat: 59.9111, lon: 10.7528 }));
+    openCalls.length = 0;
+    window.location.href = '';
+    openResult = result;
 
-  btn.dispatch('click', clickEvent);
+    btn.dispatch('click', clickEvent);
 
-  assert.ok(
-    window.location.href.startsWith('https://www.openstreetmap.org/'),
-    'blocked pop-up falls back to same-tab navigation, got: ' + window.location.href
-  );
-  openResult = { fake: 'window' };
+    assert.equal(openCalls.length, 1, 'one window.open per click');
+    assert.equal(
+      window.location.href,
+      '',
+      'board tab untouched for window.open return ' + String(result)
+    );
+  }
+  openResult = { fake: 'window' }; // restore default for later suites
 }
 
 // Test 9: without coordinates nothing opens and the status message shows

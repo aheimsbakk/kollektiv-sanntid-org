@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.44.2] - 2026-12-13
+
+- **why:** The map button opened the map in a new tab and also navigated the board tab to the map: `window.open` with `noopener` always returns null, and the code treated that as "pop-up blocked"
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** osm-button, popup, window-open, noopener, tests
+
+### Fixed
+
+- The map button opens OpenStreetMap in a new tab only; the board tab is never navigated, restoring the BLUEPRINT contract "External link opened in a new tab" (`src/ui/osm-button.js`)
+- Removed the unspecced same-tab fallback that fired on every click, because the `noopener` return value can never signal a blocked pop-up
+- Regression tests model the real `noopener` contract — `window.open` returns null even on success — and assert the board tab stays put (`tests/osm-button.test.mjs`)
+
 ## [1.44.1] - 2026-12-12
 
 - **why:** An independent audit found the board mislabeled rail-replacement buses as trains, and two CSP maintenance hazards could silently break the theme and the update flow
