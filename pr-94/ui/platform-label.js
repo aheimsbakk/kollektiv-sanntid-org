@@ -7,13 +7,29 @@
  * because the board header already shows the station name — repeating it in
  * the platform cell ("Oslo S Trelastgata" on the Oslo S board) adds no
  * information; only the distinguishing remainder ("Trelastgata") does. When
- * nothing distinguishes the name from the station, nothing is shown.
+ * nothing distinguishes the name from the station, nothing is shown. The
+ * remainder must also be at least MIN_FALLBACK_LENGTH characters: Entur
+ * names some bus quays "<station> T" (e.g. "Munkelia T"), and a bare "T"
+ * reads like a platform code but is only a stop-name suffix.
  *
  * Motivating data: Entur returns publicCode "" (empty string, not null) for
  * rail-replacement services at the sentinel quay NSR:Quay:1, whose stop
  * place is a street-side stop near the station — the fallback turns that
  * blank cell into the street name passengers actually need.
  */
+
+/**
+ * Minimum length of the stop-place-name fallback text.
+ *
+ * A one-character remainder after the station prefix is stripped is a
+ * stop-name suffix, not a platform identifier: the bus quays at the
+ * Munkelia metro station carry an empty publicCode and their stop place
+ * name is "Munkelia T" — showing the bare "T" misleads passengers into
+ * reading it as a platform. Such remainders show nothing. Two characters
+ * or more ("Trelastgata", "T-bane") are real distinguishing text and
+ * still show.
+ */
+const MIN_FALLBACK_LENGTH = 2;
 
 /**
  * Escape a string for literal use inside a RegExp.
@@ -70,7 +86,10 @@ export function stripStationPrefix(name, stationName) {
  *
  * Resolution order: public code → stop place name minus the board station
  * name → nothing. The code always wins; the name is only a fallback for
- * quays the API leaves unlabelled (e.g. rail-replacement buses).
+ * quays the API leaves unlabelled (e.g. rail-replacement buses). The name
+ * fallback shows only when the stripped remainder reaches
+ * MIN_FALLBACK_LENGTH characters — a shorter remainder is a stop-name
+ * suffix, not a platform identifier.
  *
  * @param {Object|null} quay        - Normalised quay { publicCode, stopPlaceName }
  * @param {string|null} stationName - The board's current station name
@@ -85,5 +104,6 @@ export function resolvePlatformText(quay, stationName) {
   const name = typeof quay.stopPlaceName === 'string' ? quay.stopPlaceName.trim() : '';
   if (!name) return null;
 
-  return stripStationPrefix(name, stationName) || null;
+  const remainder = stripStationPrefix(name, stationName);
+  return remainder.length >= MIN_FALLBACK_LENGTH ? remainder : null;
 }
