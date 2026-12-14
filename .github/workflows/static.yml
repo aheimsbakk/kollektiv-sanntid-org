@@ -3,14 +3,14 @@ name: Deploy Production to Pages
 
 on:
   push:
-    branches: ["main"]
+    branches: ['main']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: "gh-pages-deploy"
+  group: 'gh-pages-deploy'
   cancel-in-progress: false
 
 jobs:
@@ -31,6 +31,8 @@ jobs:
 
       - name: Deploy to root of gh-pages
         run: |
+          set -euo pipefail
+
           cd gh-pages-content
 
           # Configure git
@@ -42,10 +44,28 @@ jobs:
 
           cd ..
 
+          # Past incidents pushed zero-byte files to gh-pages. Never sync an
+          # empty source tree: rsync --delete would wipe the live site.
+          SRC_COUNT=$(find src -type f | wc -l)
+          if [ "$SRC_COUNT" -lt 1 ]; then
+            echo "::error::src/ contains no files; aborting deploy"
+            exit 1
+          fi
+
           # Copy src/ contents to root of gh-pages (preserving PR folders and CNAME)
           # --checksum: compare file contents, not mtime+size (Git checkouts all have the same mtime,
           # so size-only comparison misses same-length edits like version string bumps)
           rsync -av --checksum --delete --exclude='pr-*/' --exclude='.git' --exclude='CNAME' src/ gh-pages-content/
+
+          # Block the zero-byte failure mode: fail before committing empty files.
+          EMPTY=$(find gh-pages-content -type f -size 0 \
+            -not -path 'gh-pages-content/.git/*' \
+            -not -path 'gh-pages-content/pr-*/*')
+          if [ -n "$EMPTY" ]; then
+            echo "::error::Zero-byte files found after sync:"
+            echo "$EMPTY"
+            exit 1
+          fi
 
           cd gh-pages-content
 
@@ -56,5 +76,17 @@ jobs:
           fi
 
           git commit -m "Deploy main site from ${GITHUB_SHA::7}"
-          git push
 
+          # A PR preview run can push while this job works, rejecting our push.
+          # Rebase onto the new head (our changes touch only the site root,
+          # previews only pr-*/ folders) and retry instead of losing the deploy.
+          for attempt in 1 2 3; do
+            if git push; then
+              echo "Deployed on attempt $attempt"
+              exit 0
+            fi
+            echo "Push rejected (attempt $attempt); rebasing onto latest gh-pages"
+            git pull --rebase
+          done
+          echo "::error::Could not push after 3 attempts; last good deployment stays live"
+          exit 1

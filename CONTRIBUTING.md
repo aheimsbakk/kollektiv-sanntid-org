@@ -167,10 +167,10 @@ bullets, and at least one category heading in the newest entry.
 
 GitHub Actions workflows in `.github/workflows/`:
 
-| Workflow file            | Trigger                                  | What it does                                                                     |
-| ------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------- |
-| `ci.yml`                 | Pull request, push to `main`, manual run | Runs `npm ci`, the test suite, the formatting check, and the CODEBASE sync check |
-| `static.yml`             | Push to `main`, manual run               | Publishes the production site to the Pages branch                                |
-| `pr-preview.yml`         | PR opened or updated                     | Builds a per-pull-request preview of the site                                    |
-| `pr-preview-cleanup.yml` | PR closed                                | Removes that pull request's preview                                              |
-| `pr-preview-gc.yml`      | Weekly schedule, manual run              | Deletes stale previews older than their pull request                             |
+| Workflow file            | Trigger                                  | What it does                                                                                                                                                                     |
+| ------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`                 | Pull request, push to `main`, manual run | Runs `npm ci`, the test suite, the formatting check, and the CODEBASE sync check                                                                                                 |
+| `static.yml`             | Push to `main`, manual run               | Publishes the production site to the Pages branch. Pre-commit checks abort on an empty source tree or zero-byte files; a rejected push is rebased and retried up to three times. |
+| `pr-preview.yml`         | PR opened or updated                     | Builds a per-pull-request preview of the site                                                                                                                                    |
+| `pr-preview-cleanup.yml` | PR closed                                | Removes that pull request's preview                                                                                                                                              |
+| `pr-preview-gc.yml`      | Weekly schedule, manual run              | Deletes stale previews older than their pull request                                                                                                                             |

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.45.1] - 2026-12-14
+
+- **why:** Publishes to the Pages branch occasionally committed zero-byte files to gh-pages; the deploy step now rejects that state before it can be committed
+- **model:** kompis/qwen3.8-flash-next-iq3_s
+- **tags:** ci, gh-pages, deploy, hardening
+
+### Changed
+
+- `.github/workflows/static.yml`: the deploy step runs `set -euo pipefail`, aborts when the checkout of `src/` contains no files (an empty source tree with `rsync --delete` would wipe the live site), and aborts before `git commit` when the synced tree holds any zero-byte file outside `pr-*/` preview folders
+- `.github/workflows/static.yml`: a rejected `git push` (a concurrent PR-preview publish landing first) is now rebased onto the latest Pages branch head and retried up to three times, then fails with a `::error::` annotation instead of losing the deploy
+- `BLUEPRINT.md` and `CONTRIBUTING.md` document the publish-step validation rules
+
 ## [1.45.0] - 2026-12-13
 
 - **why:** Funicular, cableway and lift departures fell through to the raw text scan, classified as null and were silently dropped whenever a mode filter was active; they are now one selectable user-facing mode

@@ -248,6 +248,7 @@ Each schema is stored under a key in persistent client storage:
 
 - The application is published as static files with no server-side code and no build artifacts.
 - A publish step runs on each accepted change to the main line and replaces the public copy.
+- Before the publish step commits, it validates the deploy tree: an empty source tree, or any zero-byte file outside preview folders, aborts the publish. A rejected push (a concurrent preview publish) is retried after rebasing onto the latest Pages branch head, up to three times.
 - Each open change gets an isolated preview copy; the preview is rebuilt when the change is updated and removed when the change is closed.
 - A periodic sweep removes preview copies whose change has long been closed.
 - Preview copies are disposable and never share storage with the public copy.
