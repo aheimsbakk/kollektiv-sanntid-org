@@ -58,8 +58,10 @@ function buildSituationText(s, lang) {
  *   realtime             {boolean}        — true when live tracking data is used
  *   cancellation         {boolean}        — true when trip is cancelled
  *   predictionInaccurate {boolean}        — true when prediction confidence is low
- *   mode                 {string|null}    — canonical transport mode ('bus', 'rail', …)
- *   quay                 {Object|null}    — { id, publicCode } or null
+ *   mode                 {string|null}    — canonical transport mode ('bus', 'rail', …);
+ *                                           the operating service's mode wins over the
+ *                                           line's mode (rail-replacement → bus)
+ *   quay                 {Object|null}    — { id, publicCode, stopPlaceName } or null
  *   situations           {string[]}       — merged situation texts: summary as opening
  *                                           sentence followed by the description detail
  *   raw                  {Object}         — original call object (kept for downstream filtering)
@@ -87,8 +89,15 @@ export function parseEnturResponse(json, lang = 'en') {
     const predictionInaccurate = call.predictionInaccurate === true;
 
     // --- Quay / platform ---
+    // stopPlaceName is carried through because the platform label falls back
+    // to it when publicCode is absent (e.g. rail-replacement services at the
+    // sentinel quay, which Entur labels with an empty publicCode).
     const quay = call.quay
-      ? { id: call.quay.id ?? null, publicCode: call.quay.publicCode ?? null }
+      ? {
+          id: call.quay.id ?? null,
+          publicCode: call.quay.publicCode ?? null,
+          stopPlaceName: call.quay.stopPlace?.name ?? null,
+        }
       : null;
 
     // --- Service disruption texts ---
@@ -103,7 +112,16 @@ export function parseEnturResponse(json, lang = 'en') {
     }
 
     // --- Transport mode ---
-    // Prefer explicit server-provided fields; fall back to recursive raw scan.
+    // Resolution order (first mappable value wins):
+    //   1. serviceJourney.transportMode — the mode of the vehicle actually
+    //      operating the service, and the field Entur's whiteListedModes
+    //      filter matches on. Display and filter therefore always agree.
+    //      Rail-replacement services rely on this: service = bus, line = rail.
+    //   2. serviceJourney.journeyPattern.line.transportMode — the line's own
+    //      mode (used when the service mode is absent or unmappable, e.g. air).
+    //   3. serviceJourney.journey.transportMode — legacy response shape.
+    //   4. Line-code prefix heuristic (t → tram, m → metro).
+    //   5. detectModeFromRaw recursive scan (last resort, below).
     let explicitMode = null;
     let publicCode = null;
     try {
@@ -112,11 +130,17 @@ export function parseEnturResponse(json, lang = 'en') {
         // Extract line number
         publicCode = sj.journeyPattern?.line?.publicCode ?? null;
 
-        // Best path: serviceJourney.journeyPattern.line.transportMode
-        const jpLineMode = sj.journeyPattern?.line?.transportMode;
-        if (jpLineMode) explicitMode = mapTokenToCanonical(jpLineMode);
+        // Best path: the operating service's own transport mode
+        const sjMode = sj.transportMode ?? null;
+        if (sjMode) explicitMode = mapTokenToCanonical(sjMode);
 
-        // Fallback path: serviceJourney.journey.transportMode
+        // Fallback path: the line's transport mode
+        if (!explicitMode) {
+          const jpLineMode = sj.journeyPattern?.line?.transportMode;
+          if (jpLineMode) explicitMode = mapTokenToCanonical(jpLineMode);
+        }
+
+        // Legacy path: serviceJourney.journey.transportMode
         if (!explicitMode && sj.journey) {
           const jMode = sj.journey.transportMode ?? sj.journey.transport?.transportMode ?? null;
           if (jMode) explicitMode = mapTokenToCanonical(jMode);

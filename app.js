@@ -14,10 +14,9 @@
  */
 
 import { DEFAULTS } from './config.js';
-import { initLanguage, t } from './i18n.js';
+import { initLanguage, getLanguage, t } from './i18n.js';
 import { initTheme } from './ui/theme-toggle.js';
 import { createBoardElements, updateFavoriteButton } from './ui/ui.js';
-import { createHeaderToggle } from './ui/header.js';
 import { createOptionsPanel } from './ui/options/index.js';
 import { getRecentStations, getDefaultStation } from './ui/station-dropdown.js';
 
@@ -28,6 +27,7 @@ import {
   doRefresh,
   startRefreshLoop,
   tickCountdowns,
+  stopRefreshLoop,
   data,
   setNumDeparturesOverride,
 } from './app/fetch-loop.js';
@@ -40,6 +40,9 @@ import { initScrollMore } from './app/scroll-more.js';
 // Initialise language and theme before any DOM is built so that the correct
 // strings and colours are in place from the very first render.
 initLanguage();
+// Keep the document language in sync with the UI language so screen readers
+// use the correct voice from the first paint.
+document.documentElement.lang = getLanguage();
 initTheme();
 
 // Root element that holds the board (defined in index.html)
@@ -54,6 +57,8 @@ const ROOT = document.getElementById('app');
 let _teardownBoard = null;
 let _teardownGpsRef = null;
 let _teardownScrollMoreRef = null;
+let _teardownOpts = null;
+let _teardownThemeBtn = null;
 
 async function init() {
   // 1. Load persisted settings
@@ -161,45 +166,44 @@ async function init() {
   gpsRef.current = gpsContainer;
   osmRef.current = osmBtn;
 
-  // Expose board and gpsRef to the module-level pagehide teardown so that
+  // Expose board and refs to the module-level pagehide teardown so that
   // document-level listeners in station-dropdown and gps-dropdown are removed
   // on page unload / BFCache entry, preventing listener accumulation.
   _teardownBoard = board;
   _teardownGpsRef = gpsRef;
   _teardownScrollMoreRef = scrollMoreRef;
+  _teardownOpts = opts;
+  _teardownThemeBtn = themeBtn;
 
-  // 8. Header gear icon (opens options from the station header)
-  const headerControls = createHeaderToggle(() => opts.open());
-  const headerWrap = board.el.headerWrap || board.el.querySelector('.header-wrap') || board.el;
-  const headerRight = document.createElement('div');
-  headerRight.className = 'header-right';
-  headerRight.appendChild(headerControls.el);
-  headerWrap.appendChild(headerRight);
-
-  // 9. Mount board and apply initial text size
+  // 8. Mount board and apply initial text size
   ROOT.appendChild(board.el);
   // Mount footer outside the board so pull-to-scroll displacement doesn't affect it
   document.body.appendChild(board.footer);
   applyTextSize(DEFAULTS.TEXT_SIZE || 'medium');
   try {
     document.title = DEFAULTS.STATION_NAME || document.title;
-  } catch (_) {}
+  } catch (err) {
+    console.warn('[app] Failed to update document.title', err);
+  }
 
-  // 10. Initialise scroll-more (pull-to-load-more departures)
+  // 9. Initialise scroll-more (pull-to-load-more departures)
   const scrollMore = initScrollMore({
     boardEl: board.el,
     listEl: board.list,
     onLoadMore: async (newCount) => {
       setNumDeparturesOverride(newCount);
-      await doRefresh(board.list);
+      // Propagate the success signal: scroll-more advances its count only
+      // when new data was actually rendered (failure or in-flight skip
+      // returns false).
+      return doRefresh(board.list);
     },
   });
   scrollMoreRef.current = scrollMore;
 
-  // 11. Register service worker
+  // 10. Register service worker
   await registerServiceWorker();
 
-  // 12. Initial data load
+  // 11. Initial data load
   // doRefresh() internally resolves the stop ID via lookupStopId() when
   // DEFAULTS.STOP_ID is not set — no need to duplicate that lookup here.
   if (board.status) board.status.classList.add('visible');
@@ -215,7 +219,7 @@ async function init() {
   // Ensure an empty state is shown when the initial fetch produced nothing
   if (!data || data.length === 0) renderDepartures(board.list, []);
 
-  // 13. Start the unified 1-second loop.
+  // 12. Start the unified 1-second loop.
   //     startRefreshLoop drives both the departure countdowns AND the
   //     "update in Xs" status chip from a single setInterval — no drift.
   //     An immediate tickCountdowns() call paints the chips without waiting
@@ -246,6 +250,18 @@ window.addEventListener('pagehide', () => {
   if (_teardownScrollMoreRef?.current?.destroy) {
     _teardownScrollMoreRef.current.destroy();
   }
+  // Options panel: cancels pending timers (debounced apply, toast fades) and
+  // removes its document-level focus-trap/ESC listeners.
+  if (_teardownOpts?.destroy) {
+    _teardownOpts.destroy();
+  }
+  // Theme toggle: removes the system-preference mediaQuery listener.
+  if (_teardownThemeBtn?.destroy) {
+    _teardownThemeBtn.destroy();
+  }
+  // Stop the 1-second loop and the visibility handler so a cached page does
+  // not keep fetching and ticking in the background.
+  stopRefreshLoop();
 });
 
 document.addEventListener('DOMContentLoaded', init, { once: true });

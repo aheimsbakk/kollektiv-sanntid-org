@@ -22,8 +22,6 @@ import {
 } from '../config.js';
 import { t } from '../i18n.js';
 
-const KNOWN_MODES = ['bus', 'tram', 'metro', 'rail', 'water', 'coach'];
-
 /**
  * Build a mode-emoji string for the given modes array.
  * Only includes known transport modes; unknown modes are silently skipped.
@@ -35,7 +33,7 @@ function getModeEmojis(modes) {
   if (!Array.isArray(modes) || modes.length === 0) return '';
   return modes
     .map((m) => String(m).toLowerCase())
-    .filter((m) => KNOWN_MODES.includes(m))
+    .filter((m) => ALL_TRANSPORT_MODES.includes(m))
     .map((m) => TRANSPORT_MODE_EMOJIS[m] || '')
     .filter(Boolean)
     .join('');
@@ -66,9 +64,22 @@ export function createGpsButton(onStationSelect) {
   const menu = document.createElement('div');
   menu.className = 'gps-dropdown-menu';
   menu.setAttribute('role', 'listbox');
+  menu.id = 'gps-dropdown-menu';
+  // Persistent live region: status text inserted into the menu is announced.
+  // The menu element survives open/close cycles, unlike the status nodes.
+  menu.setAttribute('aria-live', 'polite');
+  btn.setAttribute('aria-controls', menu.id);
 
   let isOpen = false;
   let highlightedIndex = -1;
+
+  // Generation counter for geolocation requests. Incremented on every new
+  // request and on close/destroy, so a late callback from a superseded or
+  // destroyed component cannot reopen the dropdown or fire stale UI updates.
+  let _geoGeneration = 0;
+
+  /** Fallback timer id of the current locating request, or null. */
+  let _geoFallbackId = null;
 
   // Map from item element → stop data. Used by the delegated click handler so
   // individual item buttons carry no listeners of their own (Rule §11).
@@ -82,9 +93,17 @@ export function createGpsButton(onStationSelect) {
     highlightedIndex = -1;
     btn.disabled = false;
     btn.setAttribute('aria-expanded', 'false');
+    btn.removeAttribute('aria-activedescendant');
     menu.classList.remove('open');
     stopsMap.clear();
     menu.innerHTML = '';
+    // Invalidate any in-flight locating request and its fallback timer so a
+    // late callback cannot reopen the dropdown the user just closed.
+    _geoGeneration++;
+    if (_geoFallbackId) {
+      clearTimeout(_geoFallbackId);
+      _geoFallbackId = null;
+    }
   }
 
   function openWith(nodes) {
@@ -112,6 +131,14 @@ export function createGpsButton(onStationSelect) {
         it.classList.remove('highlighted');
       }
     });
+    // Keep aria-activedescendant in sync so screen readers announce the
+    // highlighted option.
+    const active = items[highlightedIndex];
+    if (active) {
+      btn.setAttribute('aria-activedescendant', active.id);
+    } else {
+      btn.removeAttribute('aria-activedescendant');
+    }
   }
 
   /** Build a plain status / error message node. */
@@ -139,10 +166,12 @@ export function createGpsButton(onStationSelect) {
     const text = GPS_STOP_LINE_TEMPLATE.replace('{name}', stop.name)
       .replace('{modes}', getModeEmojis(stop.modes))
       .replace('{distance}', distStr)
-      .replace(/\s*·\s*$/, '') // strip trailing separator when {distance} is empty
       .replace(/[ \t]{2,}/g, ' ') // collapse double spaces when {modes} is empty
       .trim();
     item.textContent = text;
+
+    // Stable id so aria-activedescendant can reference the highlighted option
+    item.id = 'gps-item-' + stopsMap.size;
 
     // Register stop data keyed by element — no per-item listener needed.
     stopsMap.set(item, stop);
@@ -190,21 +219,29 @@ export function createGpsButton(onStationSelect) {
     btn.disabled = true;
     openWith([statusNode(t('gpsLocating'))]);
 
+    const gen = ++_geoGeneration;
+
     // Hard fallback: if the platform silently swallows the geolocation request
     // (e.g. OS-level dialog dismissed without browser callback), re-enable the
     // button after 12 s (slightly longer than the 10 s timeout option).
     let geoCallbackFired = false;
-    const geoFallbackId = setTimeout(() => {
-      if (!geoCallbackFired) {
-        btn.disabled = false;
-        openWith([statusNode(t('gpsUnavailable'), true)]);
-      }
+    _geoFallbackId = setTimeout(() => {
+      _geoFallbackId = null;
+      // Only react while this request is still the current one.
+      if (gen !== _geoGeneration || geoCallbackFired) return;
+      btn.disabled = false;
+      openWith([statusNode(t('gpsUnavailable'), true)]);
     }, 12000);
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         geoCallbackFired = true;
-        clearTimeout(geoFallbackId);
+        if (_geoFallbackId) {
+          clearTimeout(_geoFallbackId);
+          _geoFallbackId = null;
+        }
+        // The dropdown was closed or destroyed while locating: discard.
+        if (gen !== _geoGeneration) return;
         const { latitude: lat, longitude: lon } = pos.coords;
         try {
           const stops = await fetchNearbyStops({
@@ -214,6 +251,8 @@ export function createGpsButton(onStationSelect) {
             radiusKm: GPS_SEARCH_RADIUS_KM,
             clientName: DEFAULTS.CLIENT_NAME,
           });
+          // The dropdown may have been closed during the fetch.
+          if (gen !== _geoGeneration) return;
           if (stops.length === 0) {
             openWith([statusNode(t('gpsNoResults'))]);
           } else {
@@ -221,13 +260,18 @@ export function createGpsButton(onStationSelect) {
           }
         } catch (err) {
           console.warn('GPS station fetch failed', err);
+          if (gen !== _geoGeneration) return;
           openWith([statusNode(t('gpsFetchError'), true)]);
         }
         btn.disabled = false;
       },
       (err) => {
         geoCallbackFired = true;
-        clearTimeout(geoFallbackId);
+        if (_geoFallbackId) {
+          clearTimeout(_geoFallbackId);
+          _geoFallbackId = null;
+        }
+        if (gen !== _geoGeneration) return;
         console.warn('Geolocation error', err.message);
         const msg = err.code === 1 ? t('gpsPermissionDenied') : t('gpsUnavailable');
         openWith([statusNode(msg, true)]);
@@ -281,8 +325,14 @@ export function createGpsButton(onStationSelect) {
     btn.setAttribute('aria-label', t('gpsTooltip'));
   };
 
-  /** Remove document-level listeners and release DOM references. */
+  /** Remove document-level listeners, cancel pending timers, and release references. */
   container.destroy = function () {
+    // Invalidate in-flight geolocation callbacks and cancel the fallback timer.
+    _geoGeneration++;
+    if (_geoFallbackId) {
+      clearTimeout(_geoFallbackId);
+      _geoFallbackId = null;
+    }
     document.removeEventListener('click', _onDocClick);
     document.removeEventListener('keydown', _onKeyDown);
     stopsMap.clear();

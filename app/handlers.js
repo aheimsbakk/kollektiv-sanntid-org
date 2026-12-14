@@ -209,6 +209,10 @@ export function wireHandlers(
     applyTextSize(newOpts.TEXT_SIZE);
     updateFavoriteButton(board.favoriteBtn, DEFAULTS.STOP_ID, DEFAULTS.TRANSPORT_MODES);
 
+    // Persist through the settings owner module — the sole writer of the
+    // `departure:settings` storage key (RULES §15).
+    saveSettings();
+
     // Reset scroll-more temporary departure count when settings are applied
     setNumDeparturesOverride(null);
     if (scrollMoreRef.current?.reset) scrollMoreRef.current.reset();
@@ -223,6 +227,9 @@ export function wireHandlers(
    * Re-renders footer text and button tooltips with new translations.
    */
   function onLanguageChange() {
+    // Keep the document language in sync so screen readers switch voice with
+    // the UI.
+    document.documentElement.lang = getLanguage();
     updateFooterTranslations(board.footer);
     updateButtonTooltips();
     if (scrollMoreRef.current?.updateTranslations) scrollMoreRef.current.updateTranslations();

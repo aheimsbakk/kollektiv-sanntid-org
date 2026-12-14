@@ -12,7 +12,9 @@ let currentLanguage = 'en';
 function initLanguage() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && translations[saved]) {
+    // Object.hasOwn — a plain-object lookup would also accept inherited keys
+    // like "constructor" as if they were supported languages.
+    if (saved && Object.hasOwn(translations, saved)) {
       currentLanguage = saved;
     } else {
       currentLanguage = detectBrowserLanguage();
@@ -31,7 +33,7 @@ function t(key) {
 
 // Set active language and persist to localStorage.
 function setLanguage(langCode) {
-  if (!translations[langCode]) {
+  if (!Object.hasOwn(translations, langCode)) {
     console.warn(`Language ${langCode} not supported, falling back to English`);
     langCode = 'en';
   }

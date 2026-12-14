@@ -69,15 +69,27 @@ function updateThemeColorMeta(isDark, isAuto) {
  * Get current theme from localStorage or default to 'auto'
  */
 export function getTheme() {
-  const stored = localStorage.getItem(THEME_KEY);
-  return THEMES.includes(stored) ? stored : 'auto';
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    return THEMES.includes(stored) ? stored : 'auto';
+  } catch (err) {
+    // Storage can throw (private browsing, locked-down webviews). Falling back
+    // to 'auto' keeps the app bootable — a blocked theme store must never take
+    // the whole board down, since initTheme() runs at module top level.
+    console.warn('[theme] Failed to read theme from localStorage', err);
+    return 'auto';
+  }
 }
 
 /**
  * Save theme to localStorage
  */
 function saveTheme(theme) {
-  localStorage.setItem(THEME_KEY, theme);
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (err) {
+    console.warn('[theme] Failed to save theme to localStorage', err);
+  }
 }
 
 /**

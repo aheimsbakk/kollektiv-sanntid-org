@@ -1,4 +1,4 @@
-const VERSION = '1.42.0';
+const VERSION = '1.45.1';
 const CACHE_NAME = `departures-v${VERSION}`;
 const ASSETS = [
   './',
@@ -23,6 +23,7 @@ const ASSETS = [
   './css/gps-dropdown.css',
   './css/footer.css',
   './css/debug.css',
+  './theme-bootstrap.js',
   './app.js',
   './app/settings.js',
   './app/url-import.js',
@@ -33,6 +34,7 @@ const ASSETS = [
   './app/gps-bar.js',
   './app/sw-updater.js',
   './app/scroll-more.js',
+  './app/scroll-more-indicator.js',
   './config.js',
   './entur/index.js',
   './entur/modes.js',
@@ -52,16 +54,18 @@ const ASSETS = [
   './ui/ui.js',
   './ui/footer.js',
   './ui/departure.js',
-  './ui/header.js',
+  './ui/platform-label.js',
   './ui/options.js',
   './ui/options/index.js',
   './ui/options/settings-store.js',
   './ui/options/transport-modes.js',
   './ui/options/station-autocomplete.js',
+  './ui/options/autocomplete-candidates.js',
   './ui/options/language-switcher.js',
   './ui/options/panel-lifecycle.js',
   './ui/share-button.js',
   './ui/station-dropdown.js',
+  './ui/station-storage.js',
   './ui/theme-toggle.js',
   './ui/mode-utils.js',
   './ui/osm-button.js',

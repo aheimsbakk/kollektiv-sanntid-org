@@ -49,7 +49,8 @@ export function createPanelLifecycle(panel, { onClose } = {}) {
         }, 300);
       }, 1400);
     } catch (e) {
-      /* ignore */
+      // Toast styling is cosmetic; a failure here must not break the panel.
+      console.warn('[options] toast update failed', e);
     }
   }
 
@@ -102,7 +103,9 @@ export function createPanelLifecycle(panel, { onClose } = {}) {
     try {
       if (_prevFocus && typeof _prevFocus.focus === 'function') _prevFocus.focus();
     } catch (e) {
-      /* ignore */
+      // The previously focused element may be detached; losing focus restore
+      // is cosmetic and must not block closing the panel.
+      console.warn('[options] focus restore failed', e);
     }
     document.removeEventListener('keydown', _trap);
     document.removeEventListener('keydown', _escClose);

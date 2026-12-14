@@ -17,8 +17,9 @@ function detectBrowserLanguage() {
     return 'no';
   }
 
-  // Return if supported, otherwise fall back to English
-  return translations[langCode] ? langCode : 'en';
+  // Return if supported, otherwise fall back to English.
+  // Object.hasOwn — inherited object keys are not supported languages.
+  return Object.hasOwn(translations, langCode) ? langCode : 'en';
 }
 
 export { detectBrowserLanguage };

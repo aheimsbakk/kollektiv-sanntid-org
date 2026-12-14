@@ -4,7 +4,8 @@
  * Responsibilities:
  *   - Render a single .header-btn button with the 🗺️ emoji
  *   - On click: build an OSM Transport Layer URL from the current station
- *     coordinates and navigate to it in the same tab
+ *     coordinates and open it in a new tab; the board tab is never
+ *     navigated
  *   - When no coordinates are available, show a transient status message
  *     below the button using the same style as the GPS dropdown status text
  *   - Expose updateTooltip() so language changes are applied without re-mounting
@@ -105,7 +106,13 @@ export function createOsmButton(getCoords) {
       return;
     }
 
-    window.location.href = buildOsmUrl(coords.lat, coords.lon);
+    // New tab keeps the board state intact (README + BLUEPRINT promise this).
+    // There is no same-tab fallback: with `noopener` the return value is
+    // always null, so a blocked pop-up is indistinguishable from success,
+    // and navigating the board tab would destroy the state the new tab
+    // protects.
+    const url = buildOsmUrl(coords.lat, coords.lon);
+    window.open(url, '_blank', 'noopener,noreferrer');
   });
 
   /** Re-read translation after a language change (called by onLanguageChange). */

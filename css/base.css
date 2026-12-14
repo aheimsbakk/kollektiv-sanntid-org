@@ -35,3 +35,17 @@ body {
   background-color: var(--highlight-bg);
   color: var(--highlight-fg);
 }
+
+/* Respect the reduced-motion preference: collapse animations and transitions
+   so motion-sensitive users are not exposed to the scroll-more bounce, panel
+   slides, and indicator pulses. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
