@@ -32,7 +32,7 @@ Your favorites list stores up to 8 stations with all their settings. The most re
 
 To remove a station from favorites, click the red heart ❤️ on the departure board while viewing that station — it will be removed immediately.
 
-If you have no favorites yet, the app pre-seeds **Jernbanetorget, Oslo** as a starting point so the board is never empty on first use.
+If you have no favorites yet, the app pre-seeds **Oslo S** (Oslo's main station) as a starting point so the board is never empty on first use.
 
 ### Sharing Your Board
 
@@ -41,7 +41,7 @@ Click the **📋 share** button (top left, next to the compass) to copy a sharea
 - Your current station
 - Selected transport modes
 
-When someone opens your link, the station is automatically added to their favorites.
+When someone opens your link, the station loads automatically. Saving it to your favorites is a separate step (heart button).
 
 ## Features
 
@@ -63,7 +63,7 @@ The app displays upcoming departures with:
 - **Line number and destination** for each service (e.g., "Ski ● L2 🚅")
 - **Realtime indicators** — ● solid dot for live tracking, ○ hollow dot for scheduled times, ● red solit dot for delayed
 - **Delay indicator** — the indicator changes to a **red dot** (●) when a live-tracked departure is running **2 minutes or more late**. Only shown when realtime tracking is active and the expected departure is at least 120 seconds after the originally scheduled time. Small adjustments under 2 minutes are treated as normal tracking noise and do not trigger the delay symbol.
-- **Platform/gate information** — shows platforms (⚏10), gates (◆A), or stops (▪B) where available
+- **Platform/gate information** — shows platforms (⚏10), gates (◆A), or stops (▪B) where available. When a service has no platform code — for example a rail-replacement bus — the cell shows the stop name instead, minus the station name already in the header (e.g. "Trelastgata" rather than "Oslo S Trelastgata"). A one-character remainder is a stop-name suffix (e.g. "Munkelia T"), not a platform, and shows nothing
 - **Departure time and countdown** — a live countdown and the expected departure clock time (HH:MM), shown together, for example `03:20 → 14:05`
 - **Transport icons** (🚌 🚋 🚇 🚅 🛳️ 🚍) to identify the vehicle type
 - **Cancellation notices** — cancelled departures appear with strikethrough and reduced opacity
@@ -143,6 +143,8 @@ Departure data is provided by [Entur](https://entur.no/). The footer displays a 
 ### Languages Supported
 
 English, Norwegian, German, Spanish, Italian, Greek, Persian, Hindi, Icelandic, Ukrainian, French, Polish
+
+Persian text is displayed in a left-to-right layout; full right-to-left layout support is a planned future improvement.
 
 ### Browser Requirements
 

@@ -1,5 +1,209 @@
 # Changelog
 
+## [1.45.1] - 2026-12-14
+
+- **why:** Publishes to the Pages branch occasionally committed zero-byte files to gh-pages; the deploy step now rejects that state before it can be committed
+- **model:** kompis/qwen3.8-flash-next-iq3_s
+- **tags:** ci, gh-pages, deploy, hardening
+
+### Changed
+
+- `.github/workflows/static.yml`: the deploy step runs `set -euo pipefail`, aborts when the checkout of `src/` contains no files (an empty source tree with `rsync --delete` would wipe the live site), and aborts before `git commit` when the synced tree holds any zero-byte file outside `pr-*/` preview folders
+- `.github/workflows/static.yml`: a rejected `git push` (a concurrent PR-preview publish landing first) is now rebased onto the latest Pages branch head and retried up to three times, then fails with a `::error::` annotation instead of losing the deploy
+- `BLUEPRINT.md` and `CONTRIBUTING.md` document the publish-step validation rules
+
+## [1.45.0] - 2026-12-13
+
+- **why:** Funicular, cableway and lift departures fell through to the raw text scan, classified as null and were silently dropped whenever a mode filter was active; they are now one selectable user-facing mode
+- **model:** z-ai/glm-5.3-flash
+- **tags:** entur, mode-mapper, cableway, i18n, gps
+
+### Added
+
+- Combined aerial mode `cableway` covering the API enum values `cableway`, `funicular` and `lift`: explicit entries in `CANONICAL_MODE_MAP` (`src/entur/modes.js`), emoji 🚡 (`src/config.js`, `src/ui/mode-utils.js`), checkbox in the options grid, and labels in all 12 languages (`src/i18n/translations.js`)
+- `SERVER_MODE_EXPANSION` (`src/entur/modes.js`) and expansion in `buildVariants` (`src/entur/query.js`): the server-side `whiteListedModes` filter receives all three family members, so filtered and unfiltered responses agree
+- Explicit map entries `trolleybus → bus` and `monorail → rail`, previously substring accidents
+- `tests/entur.cableway.test.mjs`: canonicalization, emoji, filter expansion, end-to-end parse, GPS extraction; registered in `tests/run.mjs`
+- `tests/entur.cableway.real.test.mjs`: manual live-API test against Hafjell Alpinsenter Gondol (10/10 departures classify as `cableway`; bus filter excludes them) and Fløibanen
+- Memory entry "Substring mode matcher needs future rework" — the `includes()` matcher dates to the first mode-detection commit and the raw scan still reads free text; exact-match-first and a key-filtered scan are planned follow-ups
+
+### Changed
+
+- `src/entur/gps-search.js`: geocoder venue modes canonicalize through `mapTokenToCanonical` (funicular → cableway); `liftStation` category now maps to `cableway` instead of being skipped
+- `src/config.js`: `DEFAULTS.TRANSPORT_MODES`, `ALL_TRANSPORT_MODES`, `MODE_ORDER`, `MODE_GRID` include `cableway`; default favorite link re-encoded with the new mode
+- `BLUEPRINT.md`: Mode Mapper and Query Builder sections document the combined mode and the server-filter expansion; `CODEBASE.md` lists the new test files
+- `tests/transport-mode-labels.test.mjs` and `tests/share-link.test.mjs` updated to the 7-mode lists
+
+## [1.44.6] - 2026-12-13
+
+- **why:** The service worker precache missed `ui/platform-label.js`, so an installed PWA loaded offline after a release showed a blank board; an exhaustive test now closes that gap class, and documentation drift found in an independent audit is corrected
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** service-worker, pwa, offline, docs
+
+### Fixed
+
+- `src/sw.js`: `./ui/platform-label.js` added to the ASSETS precache list — the module `src/ui/departure.js` imports, and its absence blanked the offline board
+
+### Added
+
+- `tests/sw.test.mjs`: exhaustive two-way ASSETS check replaces the hardcoded six-file list — every file under `src/` must be precached (except `sw.js` and `sitemap.xml`), and ASSETS must not name a deleted file
+
+### Changed
+
+- `BLUEPRINT.md`: geocoder response contracts now match the implementation — flat `lat`/`lon` fields, distance in integer meters, modes as canonical strings; `CODEBASE.md`: tree lists `tests/settings-limits.test.mjs`
+- `docs/entur-apis/`: `geocorder-rev.md` renamed to `geocoder-rev.md`, `journyplanner.md` to `journeyplanner.md`; the reference comment in `src/entur/gps-search.js` updated
+- Memory entry "Service worker ASSETS sync rule" re-created with today's date; it records that the rule is now test-enforced
+
+## [1.44.5] - 2026-12-13
+
+- **why:** The Munkelia bus quays carry an empty `publicCode` and the stop place name "Munkelia T"; stripping the station name left a bare "T" that read like a platform code
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** platform-label, entur, departures
+
+### Fixed
+
+- The platform name fallback shows nothing when the stripped remainder is a single character: `MIN_FALLBACK_LENGTH` (2) guards the stop-place-name path in `resolvePlatformText`; one-character public codes still show (`src/ui/platform-label.js`)
+
+### Added
+
+- `tests/platform-label.test.mjs`: regression tests — single-character remainder (Munkelia "T") shows nothing, two-or-more-character remainders still show, one-character public codes are unaffected
+- `BLUEPRINT.md` platform-cell rule and `README.md` fallback description now state the two-character minimum
+
+## [1.44.4] - 2026-12-13
+
+- **why:** The cancellation strike sat on the wrapper and crossed the whitespace gap and the platform glyphs; the strike range is now declared in the line template instead of derived in code
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** cancelled, departures, template, styling
+
+### Added
+
+- `{strike-open}` / `{strike-close}` placeholders in `DEPARTURE_LINE_TEMPLATE` bound the cancellation strike range; non-cancelled rows render without the markers (`src/config.js`)
+- `tests/departure-cancelled-line.test.mjs`: strike-range structure, gap and platform left unstruck, markers never leak into rendered text
+
+### Changed
+
+- The cancellation strike stops at the mode emoji: the line covers the template slice between the markers, while the gap and the platform cell stay dimmed but unstruck (`src/ui/departure.js`, `src/css/departures.css`)
+
+## [1.44.3] - 2026-12-13
+
+- **why:** Rail-replacement services showed a blank platform cell: Entur labels their sentinel quay with an empty `publicCode`, and the board had no fallback
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** platform-label, entur, rail-replacement, departures
+
+### Added
+
+- Platform cell fallback: when the quay has no public code, the cell shows the quay's stop place name with the board station name stripped from its prefix — "Oslo S Trelastgata" on the Oslo S board shows "Trelastgata"; nothing shows when no distinguishing text remains (`src/ui/platform-label.js`, `src/ui/departure.js`)
+- The GraphQL query requests `quay.stopPlace.name` and the parser carries it as `quay.stopPlaceName` (`src/entur/query.js`, `src/entur/parser.js`)
+- `tests/platform-label.test.mjs`: 19 pure tests covering code priority, comma-core matching, token boundaries, and case-insensitivity; parser quay-normalisation case added to `tests/entur.parse.test.mjs`
+
+## [1.44.2] - 2026-12-13
+
+- **why:** The map button opened the map in a new tab and also navigated the board tab to the map: `window.open` with `noopener` always returns null, and the code treated that as "pop-up blocked"
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** osm-button, popup, window-open, noopener, tests
+
+### Fixed
+
+- The map button opens OpenStreetMap in a new tab only; the board tab is never navigated, restoring the BLUEPRINT contract "External link opened in a new tab" (`src/ui/osm-button.js`)
+- Removed the unspecced same-tab fallback that fired on every click, because the `noopener` return value can never signal a blocked pop-up
+- Regression tests model the real `noopener` contract — `window.open` returns null even on success — and assert the board tab stays put (`tests/osm-button.test.mjs`)
+
+## [1.44.1] - 2026-12-12
+
+- **why:** An independent audit found the board mislabeled rail-replacement buses as trains, and two CSP maintenance hazards could silently break the theme and the update flow
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** audit-followup, mode-filter, csp, theme, tests
+
+### Fixed
+
+- Rail-replacement services now display and filter as the operating vehicle (bus) instead of the line (train): the parser resolves `serviceJourney.transportMode` first — the same field Entur's `whiteListedModes` filter matches on (`src/entur/parser.js`, `src/entur/query.js`)
+- The service-worker update toast can read the new version again: `connect-src` now includes `'self'`, so the sw.js version probe is no longer blocked by CSP (`src/index.html`)
+- The client-side mode filter on unfiltered fallback queries matches the parsed mode, unfiltered variants request the mode fields, and the `ext-no-filter` variant now triggers client-side filtering (`src/entur/departures.js`, `src/entur/query.js`)
+
+### Changed
+
+- Mode resolution order: service mode → line mode → legacy journey field → line-code heuristic → recursive scan (`src/entur/parser.js`)
+- The theme bootstrap moved from an inline script to an external same-origin file and falls back to the OS preference when `localStorage` is blocked (`src/theme-bootstrap.js`)
+
+### Added
+
+- `tests/csp-policy.test.mjs` guards `connect-src` and rejects inline `<script>` elements, so no CSP hash can go stale
+- `tests/theme-bootstrap.test.mjs`, `tests/entur.no-filter.test.mjs`, expanded mode fixtures in `tests/entur.parse.mode.test.mjs`, and the manual live probe `tests/entur.mode-filter.real.test.mjs`
+
+### Removed
+
+- The inline theme script and its CSP hash allowlist entry from `src/index.html`
+- The `rawMatchesModes` raw-text scan from `src/entur/departures.js`, replaced by the parsed-mode filter
+
+## [1.44.0] - 2026-12-12
+
+- **why:** Implement the decisions from the 2026-12-12 independent codebase analysis: shared settings bounds, honest refresh signalling, a single settings writer, dropdown accessibility, and removal of dead header-gear code
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** audit-followup, settings, a11y, refactor, docs
+
+### Added
+
+- Shared `SETTINGS_LIMITS` bounds in `src/config.js` (1–100 departures, 20–600 s interval); the options panel, storage loader, and share-link decoder all enforce them (`src/app/settings.js`, `src/ui/options/settings-store.js`, `src/ui/share-button.js`)
+- `aria-activedescendant` keyboard highlighting with option ids on the station, GPS, and autocomplete dropdowns; the status chip announces fetch errors through a scoped live region (`src/ui/station-dropdown.js`, `src/ui/gps-dropdown.js`, `src/ui/options/autocomplete-candidates.js`, `src/app/fetch-loop.js`)
+- `prefers-reduced-motion` support and `document.documentElement.lang` sync with the UI language (`src/css/base.css`, `src/app.js`, `src/app/handlers.js`)
+- Regression suite `tests/settings-limits.test.mjs`; legacy clamping tests in `tests/share-link.test.mjs`
+
+### Changed
+
+- `doRefresh` returns a success flag; scroll-more advances its count only when new data was rendered (`src/app/fetch-loop.js`, `src/app/scroll-more.js`)
+- Settings persistence consolidated: `src/app/settings.js` is the sole writer of `departure:settings`; the options panel persists via `onApplySettings`; `src/app/url-import.js` routes language through `setLanguage()`
+- GPS dropdown invalidates in-flight geolocation on close and destroy, so late callbacks cannot reopen the dropdown (`src/ui/gps-dropdown.js`)
+- `pagehide` teardown now destroys the options panel and the theme media-query listener (`src/app.js`)
+- Rewrote `docs/share_url_encoding.md` for the current 5-element format; README first-run station corrected to Oslo S
+
+### Fixed
+
+- Status chip text is only rewritten when it changes, ending per-second DOM churn and screen-reader spam (`src/app/fetch-loop.js`)
+- Service worker no longer lists the deleted `src/ui/header.js` in its asset cache — a stale entry would fail the whole install (`src/sw.js`)
+- Legacy share links clamp out-of-range values into the shared bounds instead of dropping them
+- Empty catch blocks replaced with warnings or feature detection (`src/app/sw-updater.js`, `src/ui/options/panel-lifecycle.js`, and others)
+
+### Removed
+
+- Dead header gear button: `src/ui/header.js`, its wiring in `src/app.js`, and the `.header-controls`/`.header-right` rules (`src/css/header.css`)
+- Duplicate settings writer `saveSettings` in `src/ui/options/settings-store.js`
+
+## [1.43.0] - 2026-12-12
+
+- **why:** Code audit found the board could mislead users (false share success, storage crashes), hung network requests could stall the loop, and seven test suites could not fail against the real modules
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** audit, security, network, tests, refactor
+
+### Added
+
+- CI quality gate `.github/workflows/ci.yml`: runs `npm ci`, the test suite, the formatting check, and the CODEBASE sync check on every pull request and push to main
+- 10-second client-side timeout on all Entur fetches via `fetchWithTimeout` in `src/entur/http.js`; `HttpError` carries the HTTP status
+- Refresh-failure state: the header status chip shows an error after a failed fetch until the next success (`src/app/fetch-loop.js`)
+- `stopRefreshLoop()` teardown, called from the `pagehide` handler (`src/app.js`, `src/app/fetch-loop.js`)
+
+### Changed
+
+- Seven test suites now drive the real modules instead of re-implementing logic: fetch-loop, toggle-all, options-autocomplete, sw, sw-api-caching, sw-updater, footer-link
+- `fetchDepartures` remembers the last successful query variant and tries it first; network, HTTP, and parse errors fail fast after one request (`src/entur/departures.js`)
+- Split three oversized modules: `src/ui/station-storage.js`, `src/app/scroll-more-indicator.js`, `src/ui/options/autocomplete-candidates.js`
+- Adopted the updated agentic framework (`AGENTS.md`, `.opencode/agents/vibe.md`) and renamed `scripts/verify_codebase_sync.sh` to `scripts/verify-codebase-sync.sh` to match the kebab-case rule and the framework reference
+
+### Fixed
+
+- Share button no longer shows a false success checkmark: when the clipboard is unavailable or the write fails, a selectable URL box opens (`src/ui/share-button.js`)
+- Theme toggle survives blocked localStorage (private browsing) instead of breaking boot (`src/ui/theme-toggle.js`)
+- Favorites list reads validate their shape; corrupt entries are filtered instead of crashing (`src/ui/station-storage.js`)
+- OSM button opens a new tab with a same-tab fallback, matching the documented behaviour (`src/ui/osm-button.js`)
+
+### Removed
+
+- Dead code: `computeDiff` and `findKey` (`src/ui/ui.js`), `labelForMode` (`src/ui/mode-utils.js`), `CANCELLATION_WRAPPER` (`src/config.js`), the hard-coded GitHub fallback URL (`src/ui/footer.js`), and unused translation keys across all 12 languages
+
+### Security
+
+- Content-Security-Policy replaces the `'unsafe-inline'` script allowance with a SHA-256 hash (`src/index.html`)
+- i18n store and browser detector guard against inherited keys with `Object.hasOwn` (`src/i18n/store.js`, `src/i18n/detect.js`)
+
 ## [1.42.0] - 2026-11-25
 
 - **why:** Reading "when does it leave" first means the countdown; the clock time reads as the result the countdown points to

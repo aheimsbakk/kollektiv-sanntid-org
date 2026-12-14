@@ -120,7 +120,7 @@ export async function registerServiceWorker() {
 
     const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
     // Check for a newer SW immediately on load
-    reg.update().catch(() => {});
+    reg.update().catch((err) => console.warn('[sw] update check failed', err));
 
     // Try to read the new version string from the incoming SW script.
     // Fetched lazily once so showUpdateNotification can display it.
@@ -131,8 +131,9 @@ export async function registerServiceWorker() {
         const swText = await fetch('./sw.js', { cache: 'reload' }).then((r) => r.text());
         const match = swText.match(/VERSION\s*=\s*['"]([^'"]+)['"]/);
         if (match) newVersion = match[1];
-      } catch (_) {
-        /* keep fallback */
+      } catch (err) {
+        // Keep the placeholder version string; the toast still works.
+        console.warn('[sw] new-version fetch failed', err);
       }
     };
 
@@ -154,7 +155,9 @@ export async function registerServiceWorker() {
         }
       });
     });
-  } catch (_) {
-    /* SW registration failure is non-fatal */
+  } catch (err) {
+    // SW registration failure is non-fatal: the app continues as a standard
+    // web page without offline cache or update notifications.
+    console.warn('[sw] registration failed', err);
   }
 }

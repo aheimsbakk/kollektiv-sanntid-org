@@ -7,7 +7,7 @@
  *   - Apply text-size CSS class to <html>
  */
 
-import { DEFAULTS, ALL_TRANSPORT_MODES } from '../config.js';
+import { DEFAULTS, ALL_TRANSPORT_MODES, SETTINGS_LIMITS } from '../config.js';
 
 const STORAGE_KEY = 'departure:settings';
 
@@ -48,16 +48,16 @@ export function loadSettings() {
     if (
       typeof parsed.NUM_DEPARTURES === 'number' &&
       Number.isFinite(parsed.NUM_DEPARTURES) &&
-      parsed.NUM_DEPARTURES >= 1 &&
-      parsed.NUM_DEPARTURES <= 50
+      parsed.NUM_DEPARTURES >= SETTINGS_LIMITS.NUM_DEPARTURES_MIN &&
+      parsed.NUM_DEPARTURES <= SETTINGS_LIMITS.NUM_DEPARTURES_MAX
     ) {
       DEFAULTS.NUM_DEPARTURES = Math.floor(parsed.NUM_DEPARTURES);
     }
     if (
       typeof parsed.FETCH_INTERVAL === 'number' &&
       Number.isFinite(parsed.FETCH_INTERVAL) &&
-      parsed.FETCH_INTERVAL >= 10 &&
-      parsed.FETCH_INTERVAL <= 600
+      parsed.FETCH_INTERVAL >= SETTINGS_LIMITS.FETCH_INTERVAL_MIN &&
+      parsed.FETCH_INTERVAL <= SETTINGS_LIMITS.FETCH_INTERVAL_MAX
     ) {
       DEFAULTS.FETCH_INTERVAL = Math.floor(parsed.FETCH_INTERVAL);
     }
@@ -94,6 +94,9 @@ export function loadSettings() {
 
 /**
  * Persist only user-preference keys to localStorage.
+ * This module is the sole owner of the `departure:settings` key: every write
+ * path (options-panel apply, station selection) goes through here after the
+ * shared DEFAULTS state has been updated.
  * Runtime/config constants (CLIENT_NAME, API_URL, GITHUB_URL, NUM_FAVORITES)
  * are intentionally excluded — serialising them would cause stale values to
  * override the correct config.js defaults on the next load.

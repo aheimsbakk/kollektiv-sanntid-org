@@ -8,18 +8,18 @@
  * `modes` array extracted from whichever Pelias property carries mode data.
  */
 
-import { ALL_TRANSPORT_MODES } from '../config.js';
+import { DEFAULTS } from '../config.js';
+import { mapTokenToCanonical } from './modes.js';
+import { fetchWithTimeout } from './http.js';
 
 const GEOCODE_REVERSE_URL = 'https://api.entur.io/geocoder/v1/reverse';
-const VALID_MODES = new Set(ALL_TRANSPORT_MODES);
 
 /**
- * Maps every Entur Geocoder venue category (docs/entur-apis/geocorder-rev.md)
- * to a JourneyPlanner transport mode name used in this app.
+ * Maps every Entur Geocoder venue category (docs/entur-apis/geocoder-rev.md)
+ * to a canonical app transport mode.
  *
- * Unmapped categories (intentionally omitted — no matching VALID_MODES entry):
+ * Unmapped categories (intentionally omitted — no matching canonical mode):
  *   airport             → 'air'     (air travel not supported by this app)
- *   liftStation         → gondola / funicular (not supported)
  *   other               → no canonical mode
  */
 const CATEGORY_TO_MODE = {
@@ -34,6 +34,7 @@ const CATEGORY_TO_MODE = {
   harbourport: 'water',
   ferryport: 'water',
   ferrystop: 'water',
+  liftstation: 'cableway',
 };
 
 /**
@@ -45,12 +46,15 @@ const CATEGORY_TO_MODE = {
  * `category` array of geocoder category names (e.g. 'metroStation').
  *
  * @param {Object} props - Feature properties object
- * @returns {string[]} Lowercase mode strings filtered to known transport modes
+ * @returns {string[]} Canonical mode strings for known transport modes
  */
 function extractModes(props) {
+  // Raw geocoder mode values are canonicalized (funicular → cableway, etc.)
+  // so the results feed every downstream consumer — dropdown icons, station
+  // selection defaults — with modes from the app's own canonical list.
   // 1. `modes` — plain string array (test / hypothetical future format)
   if (Array.isArray(props.modes) && props.modes.length) {
-    return props.modes.map((m) => String(m).toLowerCase()).filter((m) => VALID_MODES.has(m));
+    return props.modes.map((m) => mapTokenToCanonical(String(m))).filter(Boolean);
   }
 
   // 2. `mode` — live API returns [{metro: null}, {bus: null}] or a string array
@@ -58,13 +62,13 @@ function extractModes(props) {
     const raw = props.mode.flatMap((m) =>
       typeof m === 'string' ? [m] : m && typeof m === 'object' ? Object.keys(m) : []
     );
-    const result = raw.map((m) => String(m).toLowerCase()).filter((m) => VALID_MODES.has(m));
-    if (result.length) return result;
+    const result = raw.map((m) => mapTokenToCanonical(String(m))).filter(Boolean);
+    if (result.length) return [...new Set(result)];
   }
 
   if (typeof props.mode === 'string' && props.mode) {
-    const m = props.mode.toLowerCase();
-    if (VALID_MODES.has(m)) return [m];
+    const m = mapTokenToCanonical(props.mode);
+    if (m) return [m];
   }
 
   // 3. `category` — geocoder category strings, map to mode names
@@ -97,7 +101,7 @@ export async function fetchNearbyStops({
   lon,
   maxResults = 7,
   radiusKm = 2,
-  clientName = 'personal-js-app',
+  clientName = DEFAULTS.CLIENT_NAME,
   fetchFn = fetch,
   geocodeUrl = GEOCODE_REVERSE_URL,
 }) {
@@ -113,7 +117,7 @@ export async function fetchNearbyStops({
   });
 
   try {
-    const r = await fetchFn(`${geocodeUrl}?${params}`, {
+    const r = await fetchWithTimeout(fetchFn, `${geocodeUrl}?${params}`, {
       headers: { 'ET-Client-Name': clientName },
     });
 

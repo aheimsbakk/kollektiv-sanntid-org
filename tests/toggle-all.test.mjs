@@ -1,145 +1,263 @@
 /**
- * @file Tests for the toggle-all checkbox tri-state logic (pure function).
- * The actual updateToggleAllState() is internal to options.js and works on DOM elements.
- * Here we test the equivalent pure logic extracted from the implementation.
+ * toggle-all.test.mjs — tests for the REAL src/ui/options/transport-modes.js
+ *
+ * Drives createModesSection() through a minimal DOM stub and asserts the
+ * tri-state toggle-all behaviour, the debounced individual-checkbox apply,
+ * checkAll(), and destroy() timer cleanup. The previous version of this file
+ * tested a re-implementation of the logic, which could not catch regressions
+ * in the real module.
+ *
+ * Hermetic: no browser, no network. Globals are restored at the end.
  */
-
-import assert from 'assert/strict';
+import assert from 'node:assert/strict';
 
 console.log('Running toggle-all.test.mjs');
 
-/**
- * Pure logic extracted from options.js updateToggleAllState():
- * Given an array of boolean values (checkbox states), compute the toggle-all state.
- * @param {boolean[]} states - Array of individual checkbox checked states
- * @returns {{ checked: boolean, indeterminate: boolean }}
- */
-function computeToggleAllState(states) {
-  const total = states.length;
-  const checkedCount = states.filter(Boolean).length;
-  if (checkedCount === 0) {
-    return { checked: false, indeterminate: false };
-  } else if (checkedCount === total) {
-    return { checked: true, indeterminate: false };
-  } else {
-    return { checked: false, indeterminate: true };
-  }
+// ── Save originals ────────────────────────────────────────────────────────────
+const orig = {
+  document: globalThis.document,
+  setTimeout: globalThis.setTimeout,
+  clearTimeout: globalThis.clearTimeout,
+};
+
+// ── Minimal DOM stub ──────────────────────────────────────────────────────────
+
+function makeClassList() {
+  const set = new Set();
+  return {
+    add(c) {
+      set.add(c);
+    },
+    remove(c) {
+      set.delete(c);
+    },
+    contains(c) {
+      return set.has(c);
+    },
+  };
 }
 
-/**
- * Pure logic extracted from options.js toggle-all click handler:
- * When the toggle-all checkbox is clicked, all checkboxes should match its state.
- * @param {boolean} toggleAllChecked - The new state of the toggle-all checkbox
- * @param {number} count - Number of individual checkboxes
- * @returns {boolean[]} - New states for all individual checkboxes
- */
-function applyToggleAll(toggleAllChecked, count) {
-  return Array(count).fill(toggleAllChecked);
+// Selector support for the two forms transport-modes.js uses
+function matchesSel(el, sel) {
+  if (sel === 'input[type=checkbox]') return el.tag === 'input' && el.type === 'checkbox';
+  if (sel === 'input[type=checkbox]:checked')
+    return el.tag === 'input' && el.type === 'checkbox' && el.checked === true;
+  if (sel.startsWith('.')) return (el.className || '').split(/\s+/).includes(sel.slice(1));
+  throw new Error('toggle-all.test: unsupported selector ' + sel);
 }
 
-// --- computeToggleAllState tests ---
-
-// Test 1: All unchecked → unchecked, not indeterminate
-{
-  const result = computeToggleAllState([false, false, false, false, false, false]);
-  assert.equal(result.checked, false, 'All unchecked: checked should be false');
-  assert.equal(result.indeterminate, false, 'All unchecked: indeterminate should be false');
+function makeEl(tag) {
+  return {
+    tag,
+    type: '',
+    value: '',
+    checked: false,
+    indeterminate: false,
+    className: '',
+    textContent: '',
+    title: '',
+    children: [],
+    _listeners: {},
+    classList: makeClassList(),
+    append(...nodes) {
+      this.children.push(...nodes);
+    },
+    appendChild(node) {
+      this.children.push(node);
+      return node;
+    },
+    addEventListener(type, fn) {
+      (this._listeners[type] ||= []).push(fn);
+    },
+    dispatch(type, event = {}) {
+      for (const fn of this._listeners[type] || []) fn(event);
+    },
+    setAttribute(k, v) {
+      this._attrs ||= {};
+      this._attrs[k] = v;
+    },
+    getAttribute(k) {
+      return this._attrs?.[k] ?? null;
+    },
+    querySelectorAll(sel) {
+      const out = [];
+      const walk = (el) => {
+        for (const child of el.children || []) {
+          if (matchesSel(child, sel)) out.push(child);
+          walk(child);
+        }
+      };
+      walk(this);
+      return out;
+    },
+  };
 }
 
-// Test 2: All checked → checked, not indeterminate
-{
-  const result = computeToggleAllState([true, true, true, true, true, true]);
-  assert.equal(result.checked, true, 'All checked: checked should be true');
-  assert.equal(result.indeterminate, false, 'All checked: indeterminate should be false');
+globalThis.document = {
+  createElement: makeEl,
+};
+
+// ── Timer stub: capture debounce timers so tests control the clock ───────────
+
+let timers = [];
+let timerId = 0;
+let clearedTimerIds = [];
+globalThis.setTimeout = (fn, ms) => {
+  timers.push({ id: ++timerId, fn, ms });
+  return timerId;
+};
+globalThis.clearTimeout = (id) => {
+  clearedTimerIds.push(id);
+  timers = timers.filter((t) => t.id !== id);
+};
+function flushTimers() {
+  const pending = timers.slice();
+  timers = [];
+  for (const t of pending) t.fn();
 }
 
-// Test 3: Some checked → unchecked, indeterminate
-{
-  const result = computeToggleAllState([true, false, true, false, false, false]);
-  assert.equal(result.checked, false, 'Some checked: checked should be false');
-  assert.equal(result.indeterminate, true, 'Some checked: indeterminate should be true');
-}
+// ── Import the real module under test ────────────────────────────────────────
 
-// Test 4: One checked out of six → indeterminate
-{
-  const result = computeToggleAllState([true, false, false, false, false, false]);
-  assert.equal(result.checked, false);
-  assert.equal(result.indeterminate, true);
-}
+const { createModesSection } = await import('../src/ui/options/transport-modes.js');
+const { MODE_GRID } = await import('../src/config.js');
 
-// Test 5: Five checked out of six → indeterminate
-{
-  const result = computeToggleAllState([true, true, true, true, true, false]);
-  assert.equal(result.checked, false);
-  assert.equal(result.indeterminate, true);
-}
+const t = (k) => k;
+const ALL_MODES = MODE_GRID.flat();
 
-// Test 6: Empty array → unchecked (edge case)
-{
-  const result = computeToggleAllState([]);
-  assert.equal(result.checked, false);
-  assert.equal(result.indeterminate, false);
-}
-
-// Test 7: Single checkbox checked → all checked
-{
-  const result = computeToggleAllState([true]);
-  assert.equal(result.checked, true);
-  assert.equal(result.indeterminate, false);
-}
-
-// Test 8: Single checkbox unchecked → unchecked
-{
-  const result = computeToggleAllState([false]);
-  assert.equal(result.checked, false);
-  assert.equal(result.indeterminate, false);
-}
-
-// --- applyToggleAll tests ---
-
-// Test 9: Toggle all ON → all true
-{
-  const result = applyToggleAll(true, 6);
-  assert.equal(result.length, 6);
-  assert.ok(
-    result.every((v) => v === true),
-    'All should be true'
+function setup(defaultModes) {
+  let applyCount = 0;
+  const toasts = [];
+  const modes = createModesSection(
+    { TRANSPORT_MODES: defaultModes },
+    {
+      onApply: () => applyCount++,
+      showToast: (msg) => toasts.push(msg),
+      t,
+    }
   );
+  return { modes, applyCount: () => applyCount, toasts };
 }
 
-// Test 10: Toggle all OFF → all false
+// Helper: collect every checkbox inside modesWrap (table > tbody > tr > td > label > input)
+function allCheckboxes(modesWrap) {
+  const out = [];
+  const walk = (el) => {
+    for (const child of el.children || []) {
+      if (child.tag === 'input' && child.type === 'checkbox') out.push(child);
+      walk(child);
+    }
+  };
+  walk(modesWrap);
+  return out;
+}
+
+// ── Test 1: initial checked state comes from defaults ────────────────────────
 {
-  const result = applyToggleAll(false, 6);
-  assert.equal(result.length, 6);
-  assert.ok(
-    result.every((v) => v === false),
-    'All should be false'
+  const { modes } = setup(['bus', 'tram']);
+  const cbs = allCheckboxes(modes.modesWrap);
+  assert.equal(cbs.length, ALL_MODES.length, 'one checkbox per transport mode');
+  assert.deepEqual(
+    modes.getChecked().sort(),
+    ['bus', 'tram'],
+    'getChecked reflects the initial defaults'
   );
+  const busCb = cbs.find((c) => c.value === 'bus');
+  const metroCb = cbs.find((c) => c.value === 'metro');
+  assert.equal(busCb.checked, true);
+  assert.equal(metroCb.checked, false);
 }
 
-// Test 11: Round-trip: toggle all ON, then compute state → checked
+// ── Test 2: toggle-all tri-state ─────────────────────────────────────────────
 {
-  const states = applyToggleAll(true, 6);
-  const result = computeToggleAllState(states);
-  assert.equal(result.checked, true);
-  assert.equal(result.indeterminate, false);
+  const { modes } = setup(['bus', 'tram']);
+  modes.updateToggleAllState();
+  assert.equal(modes.toggleAllCb.checked, false, 'partial selection: toggle-all unchecked');
+  assert.equal(modes.toggleAllCb.indeterminate, true, 'partial selection: indeterminate');
+
+  modes.setChecked(ALL_MODES.slice());
+  modes.updateToggleAllState();
+  assert.equal(modes.toggleAllCb.checked, true, 'all selected: toggle-all checked');
+  assert.equal(modes.toggleAllCb.indeterminate, false);
+
+  modes.setChecked([]);
+  modes.updateToggleAllState();
+  assert.equal(modes.toggleAllCb.checked, false, 'none selected: unchecked');
+  assert.equal(modes.toggleAllCb.indeterminate, false, 'none selected: not indeterminate');
 }
 
-// Test 12: Round-trip: toggle all OFF, then compute state → unchecked
+// ── Test 3: toggle-all change checks/unchecks everything and applies ─────────
 {
-  const states = applyToggleAll(false, 6);
-  const result = computeToggleAllState(states);
-  assert.equal(result.checked, false);
-  assert.equal(result.indeterminate, false);
+  const { modes, applyCount, toasts } = setup(['bus']);
+  modes.toggleAllCb.checked = true;
+  modes.toggleAllCb.dispatch('change');
+  const cbs = allCheckboxes(modes.modesWrap);
+  assert.ok(
+    cbs.every((c) => c.checked),
+    'toggle-all on: every checkbox checked'
+  );
+  assert.equal(applyCount(), 1, 'toggle-all applies immediately');
+  assert.deepEqual(toasts, ['filtersUpdated'], 'toggle-all shows the filters toast');
+  assert.equal(modes.toggleAllCb.indeterminate, false);
+
+  modes.toggleAllCb.checked = false;
+  modes.toggleAllCb.dispatch('change');
+  assert.ok(
+    cbs.every((c) => !c.checked),
+    'toggle-all off: every checkbox unchecked'
+  );
+  assert.equal(applyCount(), 2);
 }
 
-// Test 13: Round-trip: toggle all ON, uncheck one → indeterminate
+// ── Test 4: individual checkbox change is debounced (500 ms) ─────────────────
 {
-  const states = applyToggleAll(true, 6);
-  states[3] = false; // Uncheck one
-  const result = computeToggleAllState(states);
-  assert.equal(result.checked, false);
-  assert.equal(result.indeterminate, true);
+  const { modes, applyCount, toasts } = setup(['bus']);
+  const metroCb = allCheckboxes(modes.modesWrap).find((c) => c.value === 'metro');
+  metroCb.checked = true;
+  modes.modesWrap.dispatch('change', { target: metroCb });
+  assert.equal(applyCount(), 0, 'individual change must NOT apply synchronously');
+
+  // A second change within the window must collapse into one apply
+  const railCb = allCheckboxes(modes.modesWrap).find((c) => c.value === 'rail');
+  railCb.checked = true;
+  modes.modesWrap.dispatch('change', { target: railCb });
+  assert.equal(timers.length, 1, 'debounce timer collapses rapid changes');
+
+  flushTimers();
+  assert.equal(applyCount(), 1, 'one debounced apply after the window elapses');
+  assert.deepEqual(toasts, ['filtersUpdated']);
+  assert.deepEqual(modes.getChecked().sort(), ['bus', 'metro', 'rail']);
 }
+
+// ── Test 5: checkAll() ───────────────────────────────────────────────────────
+{
+  const { modes } = setup([]);
+  modes.checkAll();
+  const cbs = allCheckboxes(modes.modesWrap);
+  assert.ok(
+    cbs.every((c) => c.checked),
+    'checkAll checks every box'
+  );
+  assert.equal(modes.toggleAllCb.checked, true);
+  assert.equal(modes.toggleAllCb.indeterminate, false);
+}
+
+// ── Test 6: destroy() cancels a pending debounce ─────────────────────────────
+{
+  const { modes, applyCount } = setup(['bus']);
+  const metroCb = allCheckboxes(modes.modesWrap).find((c) => c.value === 'metro');
+  metroCb.checked = true;
+  modes.modesWrap.dispatch('change', { target: metroCb });
+  assert.equal(timers.length, 1);
+
+  modes.destroy();
+  assert.equal(clearedTimerIds.length >= 1, true, 'destroy clears the debounce timer');
+  flushTimers();
+  assert.equal(applyCount(), 0, 'no apply after destroy');
+}
+
+// ── Restore globals ───────────────────────────────────────────────────────────
+globalThis.document = orig.document;
+globalThis.setTimeout = orig.setTimeout;
+globalThis.clearTimeout = orig.clearTimeout;
 
 console.log('toggle-all.test.mjs OK');

@@ -1,15 +1,16 @@
 /**
- * ui.emoji.test.mjs — transport mode display helpers
+ * ui.emoji.test.mjs — transport mode emoji helper
  *
- * Tests the pure functions in src/ui/mode-utils.js. The older version of this
+ * Tests the pure function in src/ui/mode-utils.js. The older version of this
  * file asserted against DOM nodes returned by createDepartureNode, which needs
- * a browser. These helpers are the single source of truth for the emoji and
- * label that the departure row shows, so testing them directly keeps the
- * coverage hermetic.
+ * a browser. This helper is the single source of truth for the emoji the
+ * departure row shows, so testing it directly keeps the coverage hermetic.
+ * Readable mode labels come from i18n translation keys (t(mode)), not from
+ * mode-utils.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { emojiForMode, labelForMode } from '../src/ui/mode-utils.js';
+import { emojiForMode } from '../src/ui/mode-utils.js';
 import { TRANSPORT_MODE_EMOJIS } from '../src/config.js';
 
 test('emojiForMode maps canonical modes to their emoji', () => {
@@ -47,25 +48,5 @@ test('emojiForMode falls back to the default emoji', () => {
       TRANSPORT_MODE_EMOJIS.default,
       `${String(mode)} should fall back to the default emoji`
     );
-  }
-});
-
-test('labelForMode returns capitalised English labels', () => {
-  const cases = [
-    ['bus', 'Bus'],
-    ['trikk', 'Tram'],
-    ['tbane', 'Metro'],
-    ['train', 'Train'],
-    ['ferry', 'Ferry'],
-    ['coach', 'Coach'],
-  ];
-  for (const [mode, label] of cases) {
-    assert.equal(labelForMode(mode), label, `${mode} should label as ${label}`);
-  }
-});
-
-test('labelForMode returns an empty string for unknown input', () => {
-  for (const mode of [null, undefined, '', 'airplane']) {
-    assert.equal(labelForMode(mode), '', `${String(mode)} should label as an empty string`);
   }
 });

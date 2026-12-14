@@ -20,23 +20,23 @@ console.log('Running transport-mode-labels.test.mjs');
 // MODE_GRID defines the DOM order of transport mode checkboxes (row-major)
 const domOrder = MODE_GRID.flat();
 
-assert.strictEqual(domOrder.length, 6, 'MODE_GRID must contain all 6 transport modes');
+assert.strictEqual(domOrder.length, 7, 'MODE_GRID must contain all 7 transport modes');
 
 // Verify the exact layout order (this documents the visual grid)
 // prettier-ignore
-assert.deepStrictEqual(domOrder, ['tram', 'bus', 'metro', 'coach', 'rail', 'water'],
+assert.deepStrictEqual(domOrder, ['tram', 'bus', 'metro', 'coach', 'rail', 'water', 'cableway'],
   'MODE_GRID flattened order must match expected checkbox layout: ' +
-  '[tram, bus], [metro, coach], [rail, water]');
+  '[tram, bus], [metro, coach], [rail, water], [cableway]');
 
 console.log(`  DOM order (MODE_GRID):  [${domOrder.join(',')}]`);
 
 // --- 2. ALL_TRANSPORT_MODES completeness ---
 
-assert.strictEqual(ALL_TRANSPORT_MODES.length, 6);
+assert.strictEqual(ALL_TRANSPORT_MODES.length, 7);
 assert.deepStrictEqual(
   ALL_TRANSPORT_MODES.slice().sort(),
-  ['bus', 'coach', 'metro', 'rail', 'tram', 'water'],
-  'ALL_TRANSPORT_MODES must contain exactly the 6 modes'
+  ['bus', 'cableway', 'coach', 'metro', 'rail', 'tram', 'water'],
+  'ALL_TRANSPORT_MODES must contain exactly the 7 modes'
 );
 
 // --- 3. Verify value-based label mapping produces correct pairings ---
@@ -52,6 +52,7 @@ const translations = {
   rail: 'Train',
   water: 'Water',
   coach: 'Coach',
+  cableway: 'Cableway',
 };
 
 domOrder.forEach((mode) => {

@@ -27,9 +27,9 @@ const suites = [
   './entur.parse.test.mjs',
   './entur.fetch.test.mjs',
   './entur.modes.test.mjs',
+  './entur.cableway.test.mjs',
   './entur.query.line.test.mjs',
   './entur.parse.mode.test.mjs',
-  './ui.diff.test.mjs',
   './entur.lookup.test.mjs',
   './entur.empty.test.mjs',
   './entur.autocomplete.blindern.test.mjs',
@@ -53,9 +53,18 @@ const suites = [
   './sw-updater.test.mjs',
   './share-button-reset.test.mjs',
   './departure-delay.test.mjs',
+  './platform-label.test.mjs',
+  './departure-cancelled-line.test.mjs',
+  './theme-toggle.test.mjs',
   './osm-button.test.mjs',
   './favorites-gps.test.mjs',
   './share-gps.test.mjs',
+  './settings-limits.test.mjs',
+  './csp-policy.test.mjs',
+  './theme-bootstrap.test.mjs',
+  // Last on purpose: this suite leaves departures.js variant memory on an
+  // unfiltered variant, and no suite after it calls fetchDepartures.
+  './entur.no-filter.test.mjs',
 ];
 
 let failedSuites = 0;

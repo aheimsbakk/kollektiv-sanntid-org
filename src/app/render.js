@@ -17,8 +17,10 @@ import { t } from '../i18n.js';
  *
  * @param {HTMLElement}   listEl - Container element for departure rows
  * @param {Array<Object>} items  - Parsed departure objects
+ * @param {string|null} [stationName=null] - The board's station name, passed
+ *   to each row so the platform label can strip a redundant stop place prefix.
  */
-export function renderDepartures(listEl, items) {
+export function renderDepartures(listEl, items, stationName = null) {
   clearList(listEl);
   if (!items || items.length === 0) {
     const empty = document.createElement('div');
@@ -28,7 +30,7 @@ export function renderDepartures(listEl, items) {
     return;
   }
   for (const item of items) {
-    const node = createDepartureNode(item);
+    const node = createDepartureNode(item, stationName);
     // Render the initial countdown so there is no blank moment before the
     // first tick of the setInterval.
     updateDepartureCountdown(node, Date.now(), formatCountdown, t);

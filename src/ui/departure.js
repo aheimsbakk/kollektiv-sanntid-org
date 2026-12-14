@@ -7,7 +7,9 @@ import {
   DELAY_THRESHOLD_MS,
 } from '../config.js';
 import { formatClock } from '../time.js';
-import { emojiForMode, labelForMode } from './mode-utils.js';
+import { t } from '../i18n.js';
+import { emojiForMode } from './mode-utils.js';
+import { resolvePlatformText } from './platform-label.js';
 
 /**
  * Determine whether a departure is delayed.
@@ -16,8 +18,8 @@ import { emojiForMode, labelForMode } from './mode-utils.js';
  *   1. Live realtime data is present (item.realtime === true)
  *   2. Both aimed and expected departure ISO strings are available
  *   3. expectedDepartureISO − aimedDepartureISO >= DELAY_THRESHOLD_MS
- *      (expected is at least 60 s later than aimed, filtering out normal
- *      realtime tracking noise of ±30–60 s that Entur emits for on-time vehicles)
+ *      (default 2 minutes; filters out normal realtime tracking noise of
+ *      ±30–60 s that Entur emits for on-time vehicles)
  *
  * @param {Object} item - Normalised departure object from parseEnturResponse
  * @returns {boolean}
@@ -30,7 +32,15 @@ export function isDepartureDelayed(item) {
   return Date.parse(expected) - Date.parse(aimed) >= DELAY_THRESHOLD_MS;
 }
 
-export function createDepartureNode(item) {
+/**
+ * Build one departure row (destination cell, situations, time cell).
+ *
+ * @param {Object} item - Normalised departure object from parseEnturResponse
+ * @param {string|null} [stationName=null] - The board's station name; used to
+ *   strip a redundant stop place prefix from the platform label.
+ * @returns {Object} Node references { container, dest, time, countdown, situ, epochMs }
+ */
+export function createDepartureNode(item, stationName = null) {
   const container = document.createElement('div');
   container.className = 'departure';
   const dest = document.createElement('div');
@@ -78,7 +88,7 @@ export function createDepartureNode(item) {
   // The parser (entur/parser.js → entur/modes.js) always sets item.mode on
   // departures from fetchDepartures. Prefer item.mode, fall back to
   // item.transportMode. The old recursive raw-scan fallback was dead code for
-  // the normal data path and has been removed (ANALYZE.md issue #10).
+  // the normal data path and has been removed.
   const mode = (item && (item.mode || item.transportMode)) || null;
 
   // render emoji inline with destination text so it wraps naturally on small screens
@@ -87,8 +97,9 @@ export function createDepartureNode(item) {
   const lineNumberText = item && item.publicCode ? String(item.publicCode) : '';
 
   // Determine realtime indicator and whether this departure is delayed.
-  // Delayed = realtime data present AND aimedDepartureISO < expectedDepartureISO.
-  // Delayed departures get a solid dot rendered in --danger (red) color.
+  // Delayed = realtime data present AND expectedDepartureISO − aimedDepartureISO
+  // >= DELAY_THRESHOLD_MS. Delayed departures get a solid dot rendered in
+  // --danger (red) color.
   const isDelayed = isDepartureDelayed(item);
   const indicatorSymbol = isDelayed
     ? REALTIME_INDICATORS.delayed
@@ -104,22 +115,25 @@ export function createDepartureNode(item) {
     indicatorEl.setAttribute('aria-label', 'delayed');
   }
 
-  // Build platform/quay display with stacked format: {symbol}<br>{code}
-  // Symbol is selected using PLATFORM_SYMBOL_RULES from config.js
-  // Rules combine transport mode (authoritative from API) with publicCode pattern
-  // to distinguish physical quay types (e.g., bus bay vs bus gate)
+  // Build platform/quay display with stacked format: {symbol}<br>{label}
+  // The label comes from platform-label.js: the quay's public code when
+  // present, otherwise the stop place name with the board station name
+  // stripped. Symbol is selected using PLATFORM_SYMBOL_RULES from config.js
+  // Rules combine transport mode (authoritative from API) with the label
+  // pattern to distinguish physical quay types (e.g., bus bay vs bus gate).
+  // Name labels match no code pattern, so they land on the mode's fallback
+  // symbol (bus → stop, rail/metro → platform).
   let platformElement = null;
-  if (item && item.quay && item.quay.publicCode) {
-    const quayCode = String(item.quay.publicCode);
-
+  const platformText = resolvePlatformText(item ? item.quay : null, stationName);
+  if (platformText) {
     // Evaluate rules in order to select the symbol
     let symbolKey = 'default';
     for (const rule of PLATFORM_SYMBOL_RULES) {
       // Check transport mode match (if rule specifies modes)
       const modeMatches = !rule.transportMode || rule.transportMode.includes(mode);
 
-      // Check publicCode pattern match (if rule specifies a pattern)
-      const patternMatches = !rule.publicCodePattern || rule.publicCodePattern.test(quayCode);
+      // Check label pattern match (if rule specifies a pattern)
+      const patternMatches = !rule.publicCodePattern || rule.publicCodePattern.test(platformText);
 
       // If both conditions pass, use this rule's symbol
       if (modeMatches && patternMatches) {
@@ -131,13 +145,13 @@ export function createDepartureNode(item) {
     const platformSymbol = PLATFORM_SYMBOLS[symbolKey] || PLATFORM_SYMBOLS.default;
 
     // Create stacked display element — use DOM methods, never innerHTML,
-    // because quayCode originates from the Entur API (XSS prevention).
+    // because the label originates from the Entur API (XSS prevention).
     const stackedSpan = document.createElement('span');
     stackedSpan.className = 'platform-stacked';
     const symSpan = document.createElement('span');
     symSpan.textContent = platformSymbol;
     const codeSpan = document.createElement('span');
-    codeSpan.textContent = quayCode;
+    codeSpan.textContent = platformText;
     stackedSpan.append(symSpan, codeSpan);
 
     // Store the element for later insertion
@@ -149,6 +163,10 @@ export function createDepartureNode(item) {
   // Both use a unique placeholder string that is swapped after textContent assignment.
   const PLATFORM_PLACEHOLDER = '<<<PLATFORM>>>';
   const INDICATOR_PLACEHOLDER = '<<<INDICATOR>>>';
+  // Strike boundaries live in DEPARTURE_LINE_TEMPLATE (config.js): the
+  // cancelled row strikes exactly the template text between them.
+  const STRIKE_OPEN = '{strike-open}';
+  const STRIKE_CLOSE = '{strike-close}';
   let displayText = DEPARTURE_LINE_TEMPLATE.replace('{lineNumber}', lineNumberText)
     .replace('{destination}', destinationText)
     .replace('{emoji}', emoji)
@@ -159,8 +177,34 @@ export function createDepartureNode(item) {
   // If departure is cancelled, wrap everything with cancellation styling.
   const isCancelled = item && item.cancellation === true;
 
+  // The cancellation strike covers exactly the template slice between the
+  // markers. Build the line span up front from that slice so the placeholder
+  // substitution below operates inside it unchanged; non-cancelled rows
+  // render without the markers.
+  let lineElement = null;
+  let preText = '';
+  let postText = '';
+  const openIdx = displayText.indexOf(STRIKE_OPEN);
+  const closeIdx = displayText.indexOf(STRIKE_CLOSE);
+  if (isCancelled && openIdx !== -1 && closeIdx > openIdx) {
+    preText = displayText.slice(0, openIdx);
+    const lineText = displayText.slice(openIdx + STRIKE_OPEN.length, closeIdx);
+    postText = displayText.slice(closeIdx + STRIKE_CLOSE.length);
+    lineElement = document.createElement('span');
+    lineElement.className = 'departure-cancelled-line';
+    lineElement.appendChild(document.createTextNode(lineText));
+  } else {
+    displayText = displayText.split(STRIKE_OPEN).join('').split(STRIKE_CLOSE).join('');
+  }
+
   try {
-    dest.textContent = displayText;
+    if (lineElement) {
+      if (preText) dest.appendChild(document.createTextNode(preText));
+      dest.appendChild(lineElement);
+      if (postText) dest.appendChild(document.createTextNode(postText));
+    } else {
+      dest.textContent = displayText;
+    }
 
     // Helper: split current text content on a placeholder and insert a DOM element.
     function insertElement(parent, placeholder, el) {
@@ -207,17 +251,17 @@ export function createDepartureNode(item) {
   }
 
   // Provide an accessible textual label matching the visual order (destination + mode).
-  // labelForMode from mode-utils.js replaces the local readableMode() closure.
+  // Every part is translated so screen readers announce in the UI language.
+  // Mode tokens are canonical (bus/tram/metro/rail/water/coach) and have a
+  // translation key in all supported languages.
   try {
-    const platformText =
-      item && item.quay && item.quay.publicCode ? ' Platform ' + item.quay.publicCode : '';
-    const linePrefix = lineNumberText ? 'Line ' + lineNumberText + ' ' : '';
-    const modeLabel = labelForMode(mode);
-    const modeText = modeLabel ? ' ' + modeLabel : '';
-    const cancelledPrefix = isCancelled ? 'Cancelled: ' : '';
+    const platformLabel = platformText ? ` ${t('platformLabel')} ${platformText}` : '';
+    const linePrefix = lineNumberText ? `${t('lineLabel')} ${lineNumberText} ` : '';
+    const modeText = mode ? ` ${t(mode)}` : '';
+    const cancelledPrefix = isCancelled ? `${t('cancelledLabel')} ` : '';
     dest.setAttribute(
       'aria-label',
-      cancelledPrefix + linePrefix + destinationText + modeText + platformText
+      cancelledPrefix + linePrefix + destinationText + modeText + platformLabel
     );
   } catch (err) {
     console.warn('[departure] aria-label assignment failed', err);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# verify_codebase_sync.sh
+# verify-codebase-sync.sh
 # Two-way check between CODEBASE.md and the repository:
 #   forward — every path written in CODEBASE.md exists on disk
 #   reverse — every repository file is written in CODEBASE.md (tracked files
@@ -9,7 +9,7 @@
 # added under src/ or tests/ used to pass the check while being absent from the
 # mapping document.
 #
-# Usage: ./scripts/verify_codebase_sync.sh
+# Usage: ./scripts/verify-codebase-sync.sh
 # Exit:  0 when both directions agree, 1 with one output line per problem.
 #
 # Size review: kept as one file on purpose. The pre-commit hook and

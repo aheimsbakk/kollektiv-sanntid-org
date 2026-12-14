@@ -103,9 +103,16 @@ class StubEvent {
 
 globalThis.document = new StubDocument();
 globalThis.window = { fetch: async () => ({ ok: true, json: async () => ({ features: [] }) }) };
+// Minimal AbortSignal stand-in: fetchWithTimeout (src/entur/http.js) reads
+// `aborted` and attaches/detaches an 'abort' listener on the external signal.
 globalThis.AbortController = class {
   constructor() {
-    this.signal = {};
+    this.signal = {
+      aborted: false,
+      reason: undefined,
+      addEventListener() {},
+      removeEventListener() {},
+    };
   }
   abort() {}
 };

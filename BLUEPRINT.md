@@ -22,6 +22,7 @@ The application runs entirely in the browser with no server component. If the ex
 - GPS-based nearby stop search using browser geolocation.
 - Configurable number of upcoming departures displayed.
 - Departure line shows: destination, line number, transport mode, realtime status, scheduled vs actual time, platform/quay, and active situations.
+- Platform cell: shows the quay's public code; when the code is absent, falls back to the quay's stop place name with the board station name stripped from its prefix (the station name repeats the header). Shows nothing when no distinguishing text remains. The fallback remainder must be at least two characters long: a one-character remainder is a stop-name suffix (the "T" in "Munkelia T"), not a platform identifier, and shows nothing.
 - Realtime indicator: solid dot (live), hollow dot (scheduled), red dot (delayed beyond configurable threshold).
 - Cancelled departures shown with strikethrough and reduced opacity.
 - Departure display time (HH:MM, from the API expected departure time, shown in the browser's local timezone) and a live countdown, combined through a configurable time-cell template (default: `countdown → time`).
@@ -48,20 +49,20 @@ The application runs entirely in the browser with no server component. If the ex
 
 ### Application Logic Layer
 
-- **Settings Persistence** — loads and saves application settings to local storage. Two modules manage the same storage key: one for global bootstrap state (`src/app/settings.js`) and one for the options panel (`src/ui/options/settings-store.js`). Applies text size to the root element.
+- **Settings Persistence** — loads and saves application settings to local storage. One module owns the settings storage key (`src/app/settings.js`); every write path — bootstrap, options-panel apply, and station selection — goes through it. The options panel validates its input and triggers apply through the handler registry, which persists via the owner. Applies text size to the root element.
 - **URL Import** — decodes shared board configuration from URL parameters, applies settings, and cleans the URL.
 - **Render Engine** — clears and populates the departure list. Maintains references to text nodes for efficient countdown updates.
-- **Fetch Loop** — unified interval that drives departure countdowns and triggers API refreshes. Tracks elapsed time to avoid drift. Handles page visibility changes to detect stale data after OS sleep.
+- **Fetch Loop** — unified interval that drives departure countdowns and triggers API refreshes. Tracks elapsed time to avoid drift. Handles page visibility changes to detect stale data after OS sleep. Every refresh reports success or failure to its caller; a refresh skipped because another is in flight also reports failure.
 - **Handler Registry** — dispatches user actions: station selection, GPS station selection, favorite toggle, settings apply, language change. Resets progressive load state on station or settings change.
-- **Progressive Loader** — handles pull-to-load-more gesture detection, Fibonacci-based count progression, and threshold-based load triggering.
+- **Progressive Loader** — handles pull-to-load-more gesture detection, Fibonacci-based count progression, and threshold-based load triggering. The temporary count advances only when the extra fetch reports success.
 - **Service Worker Updater** — registers the service worker, monitors for updates, displays countdown toast, triggers reload on update activation.
 
 ### Data Access Layer
 
 - **API Client Facade** — public entry point for all external data operations.
-- **Mode Mapper** — canonicalizes transport mode tokens from raw API responses into a consistent internal representation. Uses recursive scan for nested mode fields.
+- **Mode Mapper** — canonicalizes transport mode tokens from raw API responses into a consistent internal representation. The operating service's own mode resolves before the line's mode, so rail-replacement services are reported as the vehicle that operates them (bus, not rail) — the same field the API's mode filter matches on. Falls back to line mode, legacy journey fields, a line-code heuristic, and finally a recursive scan for nested mode fields. Aerial modes (cableway, funicular, lift) canonicalize into one user-facing mode, `cableway`.
 - **Response Parser** — transforms raw API response into normalized departure objects. Selects situation text by language priority and merges each situation into a single display string.
-- **Query Builder** — constructs GraphQL queries with multiple variant forms for API compatibility. Tries variants in sequence until one succeeds.
+- **Query Builder** — constructs GraphQL queries with multiple variant forms for API compatibility. Tries variants in sequence until one succeeds. When building the server-side mode filter, a user-facing mode that bundles several API modes (cableway) is expanded to all of its API modes, so the server filter and the client-side classification agree.
 - **HTTP Transport** — handles network requests with content-type detection. Abort support is provided by the caller (geocoder) using AbortController, not at the transport layer.
 - **Departure Fetcher** — orchestrates the query, transport, and parsing pipeline. Applies client-side mode filtering with recursive raw scan fallback.
 - **Geocoder** — station search via autocomplete API with client-side relevance scoring. Filters results by venue type.
@@ -80,15 +81,15 @@ The application runs entirely in the browser with no server component. If the ex
 
 ### Configuration
 
-- All configurable constants in a single module: version, app name, defaults (station, departure count, fetch interval, transport modes, client name, API URL, GitHub URL, coordinates), default favorite, all transport modes list, mode grid layout, realtime indicators, delay threshold, transport mode emojis, UI button emojis, cancellation wrapper, platform symbols and symbol selection rules, departure line template, departure time cell template (time and countdown placeholders with a literal separator), GPS search parameters (max results, search radius), GPS dropdown item template, favorites dropdown item template, station dropdown arrow symbols, scroll-more tuning parameters (scroll steps, pull threshold, wheel threshold, debounce, symbols).
+- All configurable constants in a single module: version, app name, defaults (station, departure count, fetch interval, transport modes, client name, API URL, GitHub URL, coordinates), default favorite, shared settings numeric limits (departure count and fetch interval bounds), all transport modes list, mode grid layout, realtime indicators, delay threshold, transport mode emojis, UI button emojis, platform symbols and symbol selection rules, departure line template, departure time cell template (time and countdown placeholders with a literal separator), GPS search parameters (max results, search radius), GPS dropdown item template, favorites dropdown item template, station dropdown arrow symbols, scroll-more tuning parameters (scroll steps, pull threshold, wheel threshold, debounce, symbols), API request timeout, canonical mode display order.
 
 ## Data Flow
 
 1. The application reads persisted settings from local storage, then checks URL parameters for a shared board configuration.
 2. On start and at each configured interval, the application calls the departure fetcher with the current station ID, count, and selected modes.
 3. The departure fetcher uses the query builder to construct a GraphQL query, sends it via the HTTP transport, and passes the response to the parser.
-4. The parser returns normalized departure objects. The fetcher applies client-side mode filtering.
-5. The render engine clears the departure list and builds new DOM nodes for each departure. A computeDiff utility exists in the codebase but is not used in the render path.
+4. The parser returns normalized departure objects. The fetcher applies client-side mode filtering on the parsed mode when the server fell back to an unfiltered query.
+5. The render engine clears the departure list and builds new DOM nodes for each departure.
 6. A separate countdown ticker updates only the countdown part of the time cell every second without re-fetching. The clock part is written once at render time from the departure's expected time and stays static between fetches.
 7. On fetch failure, the application shows an error state and retains previously fetched data if available.
 
@@ -99,7 +100,7 @@ The application runs entirely in the browser with no server component. If the ex
 - **Settings** — station name, station ID, departure count, selected transport modes, text size, fetch interval, latitude, longitude. Persisted to local storage.
 - **Language** — current locale code. Persisted to local storage.
 - **Theme** — light, auto (system preference), or dark. Persisted to local storage.
-- **Favorites** — ordered list of saved stations stored as a single unified list. Each entry has name, ID, modes, and coordinates. The list is ordered by recency and truncated to the configured maximum. Persisted to local storage.
+- **Favorites** — ordered list of saved stations stored as a single unified list. Each entry has name, ID, modes, and coordinates. The list is ordered by recency and truncated to the configured maximum. Persisted to local storage. Entries also store the per-station departure count, text size, fetch interval, and language for future use; restoring them when a favorite is selected is not implemented.
 - **Departure Data** — last successfully fetched departure array. Used as fallback on network failure during the next fetch cycle.
 - **Progressive Load Count** — temporary count used by the pull-to-load-more feature. Resets on station change, settings change, or reload.
 
@@ -113,7 +114,8 @@ The application runs entirely in the browser with no server component. If the ex
 
 ### Entry Points
 
-- The application entry point is the HTML document, which loads a single bootstrap module.
+- The application entry point is the HTML document, which loads a theme bootstrap script and a single application bootstrap module.
+- The theme bootstrap script applies the stored (or system) theme to the document root before the first paint. It is a classic same-origin script, never a module, so the parser blocks on it and it cannot be deferred.
 - The bootstrap module initializes the language system, theme, DOM structure, and starts the fetch loop.
 - The service worker is the PWA entry point, handling cache installation and fetch routing.
 
@@ -130,7 +132,7 @@ Each normalized departure object contains:
 - `cancellation` (boolean) — whether the departure is cancelled.
 - `predictionInaccurate` (boolean) — whether the prediction should be treated as unreliable.
 - `mode` (string) — canonical transport mode identifier.
-- `quay` (object) — platform/quay information with `id` and `publicCode`.
+- `quay` (object) — platform/quay information with `id`, `publicCode`, and `stopPlaceName` (the quay's stop place name; fallback source for the platform label).
 - `situations` (array) — list of active service situations.
 - `raw` (object) — the original API response fragment for debugging.
 
@@ -151,7 +153,7 @@ Each situation is rendered as a single string:
 ### Error Boundaries
 
 - **Station lookup failure** — display empty/error state. Retain previous data if available.
-- **Network failure** — display error state. Retain previous data if available. Update status chip with retry countdown.
+- **Network failure** — retain previously fetched data. The status chip shows the error message until the next successful refresh, then resumes the countdown.
 - **API response parse failure** — treat as network failure. Do not crash the application.
 - **Geolocation permission denied** — display error message. Do not block other functionality.
 - **Service worker update failure** — log warning. Do not block application startup.
@@ -166,8 +168,8 @@ Each situation is rendered as a single string:
 
 ### Geocoder Response Contract
 
-- Autocomplete returns a list of venue results. Each result has `name`, `id`, and `coordinates` (latitude, longitude). The full API response is available as `raw`.
-- GPS reverse search returns a list of nearby stops. Each result has `name`, `id`, `distance` (kilometers as float), `coordinates`, and `modes` (array of mode objects).
+- Autocomplete returns a list of venue results. Each result has `id`, `title`, `name`, `lat`, and `lon` (WGS 84; null when the feature carries no geometry). The full API feature is available as `raw`.
+- GPS reverse search returns a list of nearby stops. Each result has `id`, `name`, `distance` (integer meters; null when unavailable), `lat`, `lon` (WGS 84), and `modes` (array of canonical mode strings).
 
 ## Persistence
 
@@ -238,12 +240,15 @@ Each schema is stored under a key in persistent client storage:
 - No secrets, tokens, or API keys are embedded in the code.
 - No user data is logged. Console output uses `warn` for recoverable failures and `error` for unexpected errors.
 - All external API calls use the browser's native fetch with abort support.
+- Every external request is bounded by a client-side timeout. A hung request cannot freeze the refresh loop.
+- The page declares a Content-Security-Policy meta tag. There are no inline scripts: the pre-paint theme bootstrap is an external same-origin file covered by `script-src 'self'`. A test forbids inline `<script>` elements in the entry document, so a CSP hash can never go stale.
 - Shared URLs contain only station identifiers and user-selected settings. No personal data is encoded.
 
 ## Hosting and Publication
 
 - The application is published as static files with no server-side code and no build artifacts.
 - A publish step runs on each accepted change to the main line and replaces the public copy.
+- Before the publish step commits, it validates the deploy tree: an empty source tree, or any zero-byte file outside preview folders, aborts the publish. A rejected push (a concurrent preview publish) is retried after rebasing onto the latest Pages branch head, up to three times.
 - Each open change gets an isolated preview copy; the preview is rebuilt when the change is updated and removed when the change is closed.
 - A periodic sweep removes preview copies whose change has long been closed.
 - Preview copies are disposable and never share storage with the public copy.
@@ -253,6 +258,7 @@ Each schema is stored under a key in persistent client storage:
 - Unit tests run in a headless environment using a built-in assertion library.
 - Tests are placed in a dedicated test directory.
 - Tests are hermetic: no DOM APIs, no network calls. External dependencies are injected as test doubles.
+- Every registered suite imports the module under test. Re-implementing logic inside a suite, or asserting against source text instead of behavior, does not count as coverage.
 - A single runner loads a registered list of suites one at a time, because suites install global test doubles that must not overlap, and reports pass/fail per suite.
 - A suite must signal failure through the process exit code, never by terminating the process, or later suites are skipped without a report.
 - Live-API probes exist but stay outside the registered list and run only on demand.

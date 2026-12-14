@@ -1,6 +1,6 @@
 // Version is defined here and in src/sw.js (service worker)
 // Both must be kept in sync - use scripts/bump-version.sh to update both
-export const VERSION = '1.42.0';
+export const VERSION = '1.45.1';
 
 // Brand name used in the options panel title and HTML <title>.
 // Intentionally not translated — this is a proper name.
@@ -16,26 +16,43 @@ export const DEFAULTS = {
   NUM_DEPARTURES: 5,
   NUM_FAVORITES: 8,
   FETCH_INTERVAL: 60,
-  TRANSPORT_MODES: ['bus', 'tram', 'metro', 'rail', 'water', 'coach'],
+  TRANSPORT_MODES: ['bus', 'tram', 'metro', 'rail', 'water', 'coach', 'cableway'],
   CLIENT_NAME: 'kollektiv-sanntid-org',
   API_URL: 'https://api.entur.io/journey-planner/v3/graphql',
   GITHUB_URL: 'https://github.com/aheimsbakk/kollektiv-sanntid-org/#kollektivsanntidorg',
 };
 
-// Default favorite station encoded as base64 share link (minimal 3-element format)
+// Default favorite station encoded as base64 share link
+// (5-element format: [name, stopId, modes, lat, lon]).
 // Used when user has no favorites stored. Set to null to disable.
 export const DEFAULT_FAVORITE =
-  'WyJPc2xvIFMiLCJOU1I6U3RvcFBsYWNlOjU5ODcyIixbInRyYW0iLCJidXMiLCJtZXRybyIsImNvYWNoIiwicmFpbCIsIndhdGVyIl0sNTkuOTEwMzU3LDEwLjc1MzA1MV0';
+  'WyJPc2xvIFMiLCJOU1I6U3RvcFBsYWNlOjU5ODcyIixbInRyYW0iLCJidXMiLCJtZXRybyIsImNvYWNoIiwicmFpbCIsIndhdGVyIiwiY2FibGV3YXkiXSw1OS45MTAzNTcsMTAuNzUzMDUxXQ';
 
-// Immutable list of all transport modes for fallback when no modes are selected
-export const ALL_TRANSPORT_MODES = ['bus', 'tram', 'metro', 'rail', 'water', 'coach'];
+// Shared numeric limits for user-settable settings. One source of truth for
+// the options panel inputs, the storage loader, and the share-link decoder,
+// so a value accepted in one path is never silently rejected in another.
+export const SETTINGS_LIMITS = {
+  NUM_DEPARTURES_MIN: 1,
+  NUM_DEPARTURES_MAX: 100,
+  FETCH_INTERVAL_MIN: 20,
+  FETCH_INTERVAL_MAX: 600,
+};
+
+// Immutable list of all transport modes for fallback when no modes are selected.
+// 'cableway' is a user-facing family: the API modes cableway, funicular and
+// lift all canonicalize to it (see src/entur/modes.js).
+export const ALL_TRANSPORT_MODES = ['bus', 'tram', 'metro', 'rail', 'water', 'coach', 'cableway'];
+
+// Canonical display order for mode icons (favorites dropdown, shared helpers).
+// Single source of truth — components must not declare their own mode order.
+export const MODE_ORDER = ['bus', 'metro', 'tram', 'rail', 'water', 'coach', 'cableway'];
+
+// Client-side timeout for every Entur API request (ms). A hung request is
+// aborted instead of freezing the refresh loop indefinitely.
+export const API_TIMEOUT_MS = 10_000;
 
 // Transport modes checkbox grid layout for the options panel: [row][col]
-export const MODE_GRID = [
-  ['tram', 'bus'],
-  ['metro', 'coach'],
-  ['rail', 'water'],
-];
+export const MODE_GRID = [['tram', 'bus'], ['metro', 'coach'], ['rail', 'water'], ['cableway']];
 
 // Realtime data indicators
 // Used in the departure line template via {indicator} placeholder
@@ -60,6 +77,7 @@ export const TRANSPORT_MODE_EMOJIS = {
   rail: '🚅',
   water: '🛳️',
   coach: '🚍',
+  cableway: '🚡',
   default: '🚆', // Fallback for unknown transport types
 };
 
@@ -77,15 +95,6 @@ export const UI_EMOJIS = {
   footerReadme: '📘', // GitHub README link
   compass: '🧭', // GPS nearby-stops button (top-left toolbar)
   map: '🗺️', // OpenStreetMap button (top-left toolbar, below compass)
-};
-
-// Cancellation display wrapper
-// When a departure is cancelled (item.cancellation === true), the entire
-// departure line will be wrapped with these HTML tags to apply strikethrough styling.
-// The styling is defined in CSS via .departure-cancelled class.
-export const CANCELLATION_WRAPPER = {
-  open: '<span class="departure-cancelled">',
-  close: '</span>',
 };
 
 // Platform/Quay display symbols
@@ -143,6 +152,10 @@ export const PLATFORM_SYMBOL_RULES = [
 //   {emoji}        - Transport mode emoji (e.g., 🚅, 🚌, 🚇)
 //   {platform}     - Platform/gate display (stacked symbol+code)
 //   {indicator}    - Realtime indicator (● for live data, ○ for scheduled)
+//   {strike-open}  - Start of the cancellation strike range: cancelled rows
+//                    strike exactly the text between {strike-open} and
+//                    {strike-close}; non-cancelled rows render without them
+//   {strike-close} - End of the cancellation strike range
 //
 // Template examples:
 //   '{lineNumber} · {destination} {emoji}{platform}'       - Line first (old format)
@@ -151,7 +164,8 @@ export const PLATFORM_SYMBOL_RULES = [
 //   '{emoji} {lineNumber} - {destination}{platform}'       - Emoji first
 //
 // Note: {platform} is automatically empty if no platform info is available
-export const DEPARTURE_LINE_TEMPLATE = '{destination} {indicator} {lineNumber} {emoji} {platform}';
+export const DEPARTURE_LINE_TEMPLATE =
+  '{strike-open}{destination} {indicator} {lineNumber} {emoji}{strike-close} {platform}';
 
 // Departure time cell display template
 // Available placeholders:
@@ -179,12 +193,12 @@ export const GPS_SEARCH_RADIUS_KM = 2; // search radius for Entur Geocoder (boun
 //   {modes}     - Transport mode emojis (e.g. "🚇🚌"), empty string when unknown
 //   {distance}  - Distance from current position with unit (e.g. "186m"), empty string when unavailable
 //
-// Post-processing collapses repeated spaces and strips a trailing separator when
-// {distance} is absent, so "{name} {modes} · {distance}" stays clean in all cases.
+// Post-processing collapses repeated spaces, so the line stays clean in all
+// cases, including when {modes} or {distance} is empty.
 //
 // Examples:
-//   '{name} {modes} · {distance}'     — default: "Bergkrystallen 🚇🚌 · 186m"
-//   '{distance} · {name} {modes}'     — distance first: "186m · Bergkrystallen 🚇🚌"
+//   '{name} 🏃‍➡️ {distance} {modes}'  — current: "Bergkrystallen 🏃‍➡️ 186m 🚇🚌"
+//   '{name} {modes} · {distance}'     — "Bergkrystallen 🚇🚌 · 186m"
 //   '{modes} {name} ({distance})'     — parenthesised distance: "🚇🚌 Bergkrystallen (186m)"
 export const GPS_STOP_LINE_TEMPLATE = '{name} 🏃‍➡️ {distance} {modes}';
 

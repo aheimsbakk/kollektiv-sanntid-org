@@ -11,6 +11,13 @@ if (typeof document === 'undefined') {
         style: {},
         dataset: {},
         children: [],
+        _attrs: {},
+        setAttribute(k, v) {
+          this._attrs[k] = v;
+        },
+        getAttribute(k) {
+          return this._attrs[k] ?? null;
+        },
         set textContent(v) {
           this._text = v;
         },
@@ -37,6 +44,10 @@ const item = {
   situations: [],
 };
 const node = createDepartureNode(item);
+
+// The destination cell carries an accessible label (localized via t keys).
+const ariaLabel = node.dest.getAttribute('aria-label');
+assert.ok(ariaLabel && ariaLabel.includes('Test'), 'destination cell has an accessible label');
 
 // The time cell holds static template text around the live countdown span.
 // With the default template the clock sits after the arrow, in a trailing span.

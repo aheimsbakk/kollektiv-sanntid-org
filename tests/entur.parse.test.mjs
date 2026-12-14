@@ -147,4 +147,34 @@ for (const c of mergeCases) {
   assert.equal(parsed[0].situations[0], c.expected, `merged situations: ${c.name}`);
 }
 
+// --- Quay normalisation: stopPlaceName is carried through because the
+// platform label falls back to it when publicCode is absent (BLUEPRINT:
+// Departure Payload Schema; Entur sends "" at the rail-replacement quay) ---
+const quayResponse = {
+  data: {
+    stopPlace: {
+      estimatedCalls: [
+        {
+          expectedDepartureTime: '2026-02-14T15:10:00Z',
+          destinationDisplay: { frontText: 'Trondheim S' },
+          quay: { id: 'NSR:Quay:1', publicCode: '', stopPlace: { name: 'Oslo S Trelastgata' } },
+          situations: [],
+        },
+        {
+          expectedDepartureTime: '2026-02-14T15:20:00Z',
+          destinationDisplay: { frontText: 'X' },
+          situations: [],
+        },
+      ],
+    },
+  },
+};
+const parsedQuay = parseEnturResponse(quayResponse);
+assert.deepEqual(parsedQuay[0].quay, {
+  id: 'NSR:Quay:1',
+  publicCode: '',
+  stopPlaceName: 'Oslo S Trelastgata',
+});
+assert.equal(parsedQuay[1].quay, null, 'missing quay normalises to null');
+
 console.log('entur.parse.test.mjs OK');

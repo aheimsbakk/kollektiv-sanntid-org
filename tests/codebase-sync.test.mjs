@@ -1,5 +1,5 @@
 /**
- * codebase-sync.test.mjs — regression tests for scripts/verify_codebase_sync.sh
+ * codebase-sync.test.mjs — regression tests for scripts/verify-codebase-sync.sh
  *
  * The script checks CODEBASE.md against the repository in both directions:
  * documented paths must exist, and on-disk files must be documented. Each
@@ -18,7 +18,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const SCRIPT = join(REPO_ROOT, 'scripts', 'verify_codebase_sync.sh');
+const SCRIPT = join(REPO_ROOT, 'scripts', 'verify-codebase-sync.sh');
 
 const tempDirs = [];
 
@@ -44,10 +44,10 @@ function runFixture(files, buildCodebase) {
   const rootName = basename(root);
 
   const selfLines =
-    '\nSelf-documenting entries: `CODEBASE.md`, `scripts/verify_codebase_sync.sh`\n';
+    '\nSelf-documenting entries: `CODEBASE.md`, `scripts/verify-codebase-sync.sh`\n';
 
   mkdirSync(join(root, 'scripts'), { recursive: true });
-  copyFileSync(SCRIPT, join(root, 'scripts', 'verify_codebase_sync.sh'));
+  copyFileSync(SCRIPT, join(root, 'scripts', 'verify-codebase-sync.sh'));
   writeFileSync(join(root, 'CODEBASE.md'), buildCodebase(rootName) + selfLines);
 
   for (const file of files) {
@@ -56,7 +56,7 @@ function runFixture(files, buildCodebase) {
     writeFileSync(target, 'export const fixture = true;\n');
   }
 
-  const run = spawnSync('bash', [join(root, 'scripts', 'verify_codebase_sync.sh')], {
+  const run = spawnSync('bash', [join(root, 'scripts', 'verify-codebase-sync.sh')], {
     encoding: 'utf8',
   });
   return { status: run.status, output: `${run.stdout}${run.stderr}` };

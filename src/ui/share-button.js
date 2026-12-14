@@ -1,6 +1,6 @@
 // Share button component for sharing departure board configuration via URL
 import { t } from '../i18n.js';
-import { UI_EMOJIS, ALL_TRANSPORT_MODES } from '../config.js';
+import { UI_EMOJIS, ALL_TRANSPORT_MODES, SETTINGS_LIMITS } from '../config.js';
 
 /**
  * Encode settings to compact base64 URL parameter
@@ -37,7 +37,8 @@ export function encodeSettings(settings) {
 
 /**
  * Decode and validate settings from base64 URL parameter
- * Supports new format (3 elements) and legacy format (7 elements)
+ * Supports the current 5-element format, the previous 3-element format,
+ * and the legacy 7-element array / object formats.
  * @param {string} encoded - Base64-encoded string
  * @returns {Object|null} Validated settings object or null if invalid
  */
@@ -124,14 +125,22 @@ export function decodeSettings(encoded) {
       settings.transportModes = ALL_TRANSPORT_MODES;
     }
 
-    // Validate number of departures (1-20) - only from legacy format
-    if (typeof d === 'number' && d >= 1 && d <= 20) {
-      settings.numDepartures = Math.floor(d);
+    // Number of departures — clamp into the shared limits (legacy format only).
+    // Out-of-range values are clamped rather than dropped, so a link built
+    // under different limits still applies a valid setting.
+    if (typeof d === 'number' && Number.isFinite(d)) {
+      settings.numDepartures = Math.min(
+        SETTINGS_LIMITS.NUM_DEPARTURES_MAX,
+        Math.max(SETTINGS_LIMITS.NUM_DEPARTURES_MIN, Math.floor(d))
+      );
     }
 
-    // Validate fetch interval (minimum 20 seconds, max 300) - only from legacy format
-    if (typeof i === 'number' && i >= 20 && i <= 300) {
-      settings.fetchInterval = Math.floor(i);
+    // Fetch interval — clamp into the shared limits (legacy format only).
+    if (typeof i === 'number' && Number.isFinite(i)) {
+      settings.fetchInterval = Math.min(
+        SETTINGS_LIMITS.FETCH_INTERVAL_MAX,
+        Math.max(SETTINGS_LIMITS.FETCH_INTERVAL_MIN, Math.floor(i))
+      );
     }
 
     // Validate text size (one of the valid sizes) - only from legacy format
@@ -223,40 +232,61 @@ export function createShareButton(getSettings) {
 
   let _resetTimer = null;
 
-  /** Show a temporary error label on the button without blocking the JS thread */
+  /**
+   * Show a temporary warning on the button without blocking the JS thread.
+   * The translated message goes to title/aria-label so the button stays
+   * compact while the reason is still available to users and screen readers.
+   */
   function showButtonError(msg) {
     clearTimeout(_resetTimer);
-    button.textContent = msg;
+    button.textContent = '⚠️';
+    button.title = msg;
+    button.setAttribute('aria-label', msg);
     _resetTimer = setTimeout(() => {
       button.textContent = UI_EMOJIS.share;
+      button.title = t('shareBoard');
+      button.setAttribute('aria-label', t('shareBoard'));
     }, 2500);
   }
 
   button.addEventListener('click', async () => {
     const settings = getSettings();
     if (!settings || !settings.STATION_NAME || !settings.STOP_ID) {
-      showButtonError('⚠️');
+      showButtonError(t('noStationToShare'));
       console.warn('[share-button] noStationToShare');
       return;
     }
 
     const encoded = encodeSettings(settings);
     if (!encoded) {
-      showButtonError('⚠️');
+      showButtonError(t('shareFailed'));
       console.warn('[share-button] shareFailed — encodeSettings returned null');
       return;
     }
 
     const url = `${window.location.origin}${window.location.pathname}?b=${encoded}`;
 
-    // Try to copy to clipboard
+    // Try to copy to clipboard. The fallback URL box is only skipped when the
+    // write actually succeeded — showing the success checkmark after a failed
+    // or unavailable clipboard would tell the user the link was copied when
+    // it was not.
+    let copied = false;
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(url);
+        copied = true;
       }
     } catch (e) {
-      // Clipboard write is a best-effort operation; failure is not fatal
+      // Clipboard write is a best-effort operation; the URL box below is the
+      // recovery path, so this is not fatal.
       console.warn('clipboard.writeText failed:', e);
+    }
+
+    if (!copied) {
+      // Clipboard unavailable (insecure context, missing API) or write failed:
+      // show the selectable URL so the user can copy it manually.
+      showUrlBox(url);
+      return;
     }
 
     // Show brief success indicator; reset any in-flight timer so repeated

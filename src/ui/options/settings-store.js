@@ -1,40 +1,26 @@
-// settings-store.js — localStorage persistence, input validation, change detection
-import { ALL_TRANSPORT_MODES } from '../../config.js';
-
-const STORAGE_KEY = 'departure:settings';
-
-/** Load persisted settings from localStorage. Returns null on failure. */
-export function loadSettings() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) {
-    return null;
-  }
-}
-
-/** Persist settings to localStorage. Silently ignores write errors. */
-export function saveSettings(opts) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(opts));
-  } catch (e) {
-    /* ignore */
-  }
-}
+// settings-store.js — input validation and change detection for the options panel
+import { ALL_TRANSPORT_MODES, SETTINGS_LIMITS } from '../../config.js';
 
 /**
  * Validate and normalise raw form values against defaults.
- * Enforces minimums and fills missing fields.
+ * Enforces the shared SETTINGS_LIMITS bounds (clamp, never reject) and fills
+ * missing fields.
  * @param {object} raw   — { STATION_NAME, STOP_ID, LAT, LON, NUM_DEPARTURES, FETCH_INTERVAL, TRANSPORT_MODES, TEXT_SIZE }
  * @param {object} defaults
  * @returns {object} normalised options object
  */
 export function validateOptions(raw, defaults) {
   let numDepartures = Number(raw.NUM_DEPARTURES) || defaults.NUM_DEPARTURES;
-  if (numDepartures < 1) numDepartures = 1;
+  numDepartures = Math.min(
+    SETTINGS_LIMITS.NUM_DEPARTURES_MAX,
+    Math.max(SETTINGS_LIMITS.NUM_DEPARTURES_MIN, numDepartures)
+  );
 
   let fetchInterval = Number(raw.FETCH_INTERVAL) || defaults.FETCH_INTERVAL;
-  if (fetchInterval < 20) fetchInterval = 20;
+  fetchInterval = Math.min(
+    SETTINGS_LIMITS.FETCH_INTERVAL_MAX,
+    Math.max(SETTINGS_LIMITS.FETCH_INTERVAL_MIN, fetchInterval)
+  );
 
   const modes =
     Array.isArray(raw.TRANSPORT_MODES) && raw.TRANSPORT_MODES.length

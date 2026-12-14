@@ -1,13 +1,19 @@
 /**
- * @file Regression test: share button reset timer on rapid clicks
+ * @file Regression tests: share button success state + clipboard fallback
  *
- * Reproduces the bug where clicking the share button multiple times while the
- * success checkmark is displayed causes the button to never revert to the
- * clipboard emoji.
+ * Two behaviours are covered:
  *
- * Root cause: each click captured `originalText` as `UI_EMOJIS.shareSuccess`
- * (already set), so stacked `setTimeout` callbacks restored to the wrong value.
- * Fix: single `_resetTimer` ref with `clearTimeout` before each re-arm.
+ * 1. Reset timer on rapid clicks (original regression). Root cause: each click
+ *    captured `originalText` as UI_EMOJIS.shareSuccess (already set), so
+ *    stacked setTimeout callbacks restored the wrong value. Fix: single
+ *    `_resetTimer` ref with clearTimeout before each re-arm.
+ *
+ * 2. Clipboard fallback (audit finding 4.1). The success checkmark must only
+ *    appear after clipboard.writeText actually succeeded. When the clipboard
+ *    is unavailable (insecure context, missing API) or the write rejects,
+ *    the selectable URL box opens instead — no false success.
+ *
+ * Hermetic: DOM, window, navigator, and timers are stubbed; no browser.
  */
 
 import assert from 'assert/strict';
@@ -23,6 +29,7 @@ class MockElement {
     this.className = '';
     this.type = '';
     this.readOnly = false;
+    this.value = '';
     this.style = { display: '' };
     this._listeners = {};
     this.children = [];
@@ -44,12 +51,9 @@ class MockElement {
   select() {}
 }
 
-const elements = [];
 global.document = {
   createElement(tag) {
-    const el = new MockElement(tag);
-    elements.push(el);
-    return el;
+    return new MockElement(tag);
   },
 };
 
@@ -58,15 +62,6 @@ global.window = {
   isSecureContext: false,
 };
 Object.defineProperty(global, 'navigator', { value: {}, configurable: true, writable: true });
-global.localStorage = {
-  store: {},
-  getItem(k) {
-    return this.store[k] ?? null;
-  },
-  setItem(k, v) {
-    this.store[k] = v;
-  },
-};
 
 // ── Fake timers ───────────────────────────────────────────────────────────────
 
@@ -97,15 +92,32 @@ const mockSettings = {
   STOP_ID: 'NSR:StopPlace:59872',
   TRANSPORT_MODES: ['bus'],
 };
-const { button } = createShareButton(() => mockSettings);
+const { button, urlBox } = createShareButton(() => mockSettings);
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 // Grab UI_EMOJIS values by inspecting what the button starts with
 const SHARE_EMOJI = button.textContent;
 
-// ── Test 1: single click sets success, then reverts ───────────────────────────
+// urlBox > urlBoxContent > urlInput
+function urlBoxInput() {
+  const content = urlBox.children[0];
+  return content ? content.children[0] : null;
+}
+
+function enableClipboard(writeImpl) {
+  global.window.isSecureContext = true;
+  global.navigator.clipboard = { writeText: writeImpl || (async () => {}) };
+}
+
+function disableClipboard() {
+  global.window.isSecureContext = false;
+  delete global.navigator.clipboard;
+}
+
+// ── Test 1: single click with working clipboard shows success, then reverts ──
 {
+  enableClipboard();
   _timers = [];
   button.textContent = SHARE_EMOJI;
 
@@ -125,6 +137,7 @@ const SHARE_EMOJI = button.textContent;
 
 // ── Test 2: rapid clicks — only one timer pending at a time ───────────────────
 {
+  enableClipboard();
   _timers = [];
   button.textContent = SHARE_EMOJI;
 
@@ -144,6 +157,7 @@ const SHARE_EMOJI = button.textContent;
 
 // ── Test 3: after rapid clicks the button eventually reverts to share emoji ───
 {
+  enableClipboard();
   _timers = [];
   button.textContent = SHARE_EMOJI;
 
@@ -157,6 +171,53 @@ const SHARE_EMOJI = button.textContent;
     button.textContent,
     SHARE_EMOJI,
     'Button must revert to share emoji after rapid clicks and timer flush'
+  );
+}
+
+// ── Test 4: clipboard unavailable → URL box opens, NO false success ──────────
+{
+  disableClipboard(); // insecure context + missing API
+  _timers = [];
+  button.textContent = SHARE_EMOJI;
+
+  await button._trigger('click', {});
+
+  assert.equal(
+    button.textContent,
+    SHARE_EMOJI,
+    'Button must NOT show the success emoji when nothing was copied'
+  );
+  assert.equal(_timers.length, 0, 'No success-reset timer is armed');
+  assert.equal(urlBox.style.display, 'flex', 'URL box opens as the recovery path');
+
+  const input = urlBoxInput();
+  assert.ok(input, 'URL input exists inside the box');
+  assert.ok(
+    input.value.startsWith('https://example.com/?b='),
+    'URL box holds the share link, got: ' + input.value
+  );
+
+  // Close button hides it again
+  const closeBtn = urlBox.children[0].children[1];
+  await closeBtn._trigger('click', {});
+  assert.equal(urlBox.style.display, 'none', 'close button hides the URL box');
+}
+
+// ── Test 5: clipboard write rejects → URL box opens, NO false success ────────
+{
+  enableClipboard(async () => {
+    throw new Error('write rejected');
+  });
+  _timers = [];
+  button.textContent = SHARE_EMOJI;
+
+  await button._trigger('click', {});
+
+  assert.equal(button.textContent, SHARE_EMOJI, 'Rejected write must not claim success');
+  assert.equal(urlBox.style.display, 'flex', 'URL box opens after a rejected write');
+  assert.ok(
+    urlBoxInput().value.includes('?b='),
+    'URL box holds the share link after a rejected write'
   );
 }
 

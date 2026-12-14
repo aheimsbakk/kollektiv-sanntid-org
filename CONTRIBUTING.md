@@ -51,7 +51,7 @@ open `http://localhost:8000/src/`.
 | `scripts/serve-src.sh`            | Serves `src/` over HTTP; tries python3, python, then node                                                           | `./scripts/serve-src.sh [port]` (default 8000)                    |
 | `scripts/bump-version.sh`         | Bumps `VERSION` in `src/config.js`, `src/sw.js`, `package.json`; sets `<lastmod>` in `src/sitemap.xml` to today     | `./scripts/bump-version.sh [major\|minor\|patch]` (default patch) |
 | `scripts/validate-changelog.sh`   | Checks that the newest `CHANGELOG.md` entry has the required header, metadata bullets, and category headings        | `./scripts/validate-changelog.sh [file]` (default `CHANGELOG.md`) |
-| `scripts/verify_codebase_sync.sh` | Two-way check between `CODEBASE.md` and the repository: documented paths exist, and repository files are documented | `./scripts/verify_codebase_sync.sh`                               |
+| `scripts/verify-codebase-sync.sh` | Two-way check between `CODEBASE.md` and the repository: documented paths exist, and repository files are documented | `./scripts/verify-codebase-sync.sh`                               |
 
 The script reports two problem kinds:
 
@@ -86,7 +86,7 @@ fixture folders, so a regression in either direction fails `npm test`.
 `.githooks/pre-commit` runs two checks:
 
 1. `scripts/validate-changelog.sh` — only when `CHANGELOG.md` is staged.
-2. `scripts/verify_codebase_sync.sh` — on every commit.
+2. `scripts/verify-codebase-sync.sh` — on every commit.
 
 The hook directory is not active until you run
 `git config core.hooksPath .githooks`. To skip a hook for one commit, use
@@ -126,7 +126,7 @@ Rules:
   for a feature or architecture change.
 - Change `CODEBASE.md` (paths, mappings) with the code that changes files.
   Remove entries for deleted files in the same commit.
-- Run `scripts/verify_codebase_sync.sh` before you finish.
+- Run `scripts/verify-codebase-sync.sh` before you finish.
 - `README.md` holds user-facing content only. Setup, commands, scripts, and
   contribution steps belong here.
 
@@ -159,17 +159,18 @@ bullets, and at least one category heading in the newest entry.
    `sw.js` itself and `sitemap.xml` are not listed in `ASSETS`.
 3. Bump the version: `./scripts/bump-version.sh patch|minor|major`. This also
    sets `<lastmod>` in `src/sitemap.xml` to the release date.
-4. Run `npm test`, `npm run format:check`, and `./scripts/verify_codebase_sync.sh`.
+4. Run `npm test`, `npm run format:check`, and `./scripts/verify-codebase-sync.sh`.
    All three must pass.
 5. Merge to `main`. `static.yml` publishes `src/` to GitHub Pages.
 
-## Deployment workflows
+## CI/CD workflows
 
 GitHub Actions workflows in `.github/workflows/`:
 
-| Workflow file            | Trigger                     | What it does                                         |
-| ------------------------ | --------------------------- | ---------------------------------------------------- |
-| `static.yml`             | Push to `main`, manual run  | Publishes the production site to the Pages branch    |
-| `pr-preview.yml`         | PR opened or updated        | Builds a per-pull-request preview of the site        |
-| `pr-preview-cleanup.yml` | PR closed                   | Removes that pull request's preview                  |
-| `pr-preview-gc.yml`      | Weekly schedule, manual run | Deletes stale previews older than their pull request |
+| Workflow file            | Trigger                                  | What it does                                                                                                                                                                     |
+| ------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`                 | Pull request, push to `main`, manual run | Runs `npm ci`, the test suite, the formatting check, and the CODEBASE sync check                                                                                                 |
+| `static.yml`             | Push to `main`, manual run               | Publishes the production site to the Pages branch. Pre-commit checks abort on an empty source tree or zero-byte files; a rejected push is rebased and retried up to three times. |
+| `pr-preview.yml`         | PR opened or updated                     | Builds a per-pull-request preview of the site                                                                                                                                    |
+| `pr-preview-cleanup.yml` | PR closed                                | Removes that pull request's preview                                                                                                                                              |
+| `pr-preview-gc.yml`      | Weekly schedule, manual run              | Deletes stale previews older than their pull request                                                                                                                             |

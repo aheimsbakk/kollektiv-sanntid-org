@@ -7,40 +7,17 @@
  */
 
 import { buildQuery, buildVariants } from './query.js';
-import { postAndParse } from './http.js';
+import { postAndParse, HttpError } from './http.js';
 import { parseEnturResponse } from './parser.js';
+import { DEFAULTS } from '../config.js';
 
 /**
- * Client-side transport-mode filter: return true when the raw call object
- * contains an exact-match string for any of the requested modes.
- *
- * Used only when the server query fell back to no-filter mode.
- *
- * @param {Object}   rawObj     - Raw API call object
- * @param {string[]} lowerModes - Lowercase mode strings to match
- * @returns {boolean}
+ * Name of the last variant that returned a valid payload. Tried first on the
+ * next fetch so a working variant costs one request instead of N. Owned solely
+ * by this module (RULES §15).
+ * @type {string|null}
  */
-function rawMatchesModes(rawObj, lowerModes) {
-  if (!rawObj) return false;
-  const stack = [rawObj];
-  while (stack.length) {
-    const cur = stack.pop();
-    if (cur == null) continue;
-    if (typeof cur === 'string') {
-      const v = cur.toLowerCase();
-      for (const m of lowerModes) if (v === m) return true;
-      continue;
-    }
-    if (typeof cur === 'object') {
-      if (Array.isArray(cur)) {
-        for (const item of cur) stack.push(item);
-      } else {
-        for (const k of Object.keys(cur)) stack.push(cur[k]);
-      }
-    }
-  }
-  return false;
-}
+let lastGoodVariantName = null;
 
 /**
  * Fetch upcoming departures for a given stop from the Entur journey-planner API.
@@ -69,7 +46,7 @@ export async function fetchDepartures({
   modes = ['bus'],
   lang = 'en',
   apiUrl = 'https://api.entur.io/journey-planner/v3/graphql',
-  clientName = 'personal-js-app',
+  clientName = DEFAULTS.CLIENT_NAME,
   fetchFn = fetch,
 }) {
   if (!stopId) throw new Error('stopId required');
@@ -77,9 +54,19 @@ export async function fetchDepartures({
 
   const variants = buildVariants(modes);
 
+  // Try the last variant that worked first — the server's accepted query shape
+  // does not change between refreshes, so this cuts the common case down to a
+  // single request instead of walking the variant list every cycle.
+  if (lastGoodVariantName) {
+    const idx = variants.findIndex((v) => v.name === lastGoodVariantName);
+    if (idx > 0) variants.unshift(...variants.splice(idx, 1));
+  }
+
   let json = null;
   let resp = null;
   let usedVariant = null;
+  /** True when the accepted variant carried no whiteListedModes argument */
+  let usedNoFilter = false;
 
   // Try each variant; stop as soon as one returns a valid (error-free) payload.
   for (const variant of variants) {
@@ -96,11 +83,28 @@ export async function fetchDepartures({
       }
 
       usedVariant = variant.name;
+      // Check the variant's options, not its name: the extended form of the
+      // unfiltered variant ('ext-no-filter') must trigger client-side
+      // filtering too.
+      usedNoFilter = !variant.opts.includeModes;
+      lastGoodVariantName = variant.name;
       break;
     } catch (err) {
-      // Propagate SyntaxErrors (non-JSON / parse failures) immediately — these
-      // indicate a real network or proxy problem, not a query shape issue.
-      if (err instanceof SyntaxError) throw err;
+      // Propagate errors that no other query shape can fix — retrying variants
+      // only multiplies requests against the same failure:
+      //   SyntaxError  — non-JSON / parse failure (network or proxy problem)
+      //   HttpError    — server rejected the request (status, rate limit)
+      //   TypeError    — network-level failure (fetch could not connect)
+      //   Abort/TimeoutError — request timed out or was cancelled
+      if (
+        err instanceof SyntaxError ||
+        err instanceof HttpError ||
+        err instanceof TypeError ||
+        err?.name === 'AbortError' ||
+        err?.name === 'TimeoutError'
+      ) {
+        throw err;
+      }
       // For any other error, try the next variant.
       continue;
     }
@@ -120,11 +124,15 @@ export async function fetchDepartures({
 
   let parsed = parseEnturResponse(json, lang);
 
-  // When we fell back to the no-filter server query, apply client-side filtering
-  // to honour the caller's mode selection (the server returned unfiltered data).
-  if (Array.isArray(modes) && modes.length > 0 && usedVariant === 'no-filter') {
+  // When we fell back to a server query without a mode filter, apply
+  // client-side filtering to honour the caller's selection (the server
+  // returned unfiltered data). Filter on the parsed mode — the same field
+  // Entur's whiteListedModes matches on — so filtered and unfiltered
+  // responses behave identically, including rail-replacement services.
+  // The unfiltered variant requests the mode fields for exactly this.
+  if (Array.isArray(modes) && modes.length > 0 && usedNoFilter) {
     const lowerModes = modes.map((m) => String(m).toLowerCase());
-    parsed = parsed.filter((p) => rawMatchesModes(p.raw, lowerModes));
+    parsed = parsed.filter((p) => p.mode && lowerModes.includes(String(p.mode).toLowerCase()));
   }
 
   if (Array.isArray(parsed) && parsed.length === 0) {

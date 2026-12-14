@@ -12,6 +12,11 @@
  */
 export const CANONICAL_MODE_MAP = new Map([
   ['bus', 'bus'],
+  // Explicit NeTEx/JourneyPlanner enum values whose result would otherwise
+  // come from the substring scan ('trolleybus'.includes('bus')) — kept as
+  // entries so the mapping is by design and survives an exact-match-first
+  // matcher refactor.
+  ['trolleybus', 'bus'],
   ['buss', 'bus'],
   ['coach', 'coach'],
   ['tram', 'tram'],
@@ -22,6 +27,8 @@ export const CANONICAL_MODE_MAP = new Map([
   ['subway', 'metro'],
   ['underground', 'metro'],
   ['rail', 'rail'],
+  // Explicit enum value; would otherwise match via the 'rail' substring.
+  ['monorail', 'rail'],
   ['train', 'rail'],
   ['tog', 'rail'],
   ['s-tog', 'rail'],
@@ -30,7 +37,25 @@ export const CANONICAL_MODE_MAP = new Map([
   ['ferje', 'water'],
   ['boat', 'water'],
   ['ship', 'water'],
+  // Aerial modes. The JourneyPlanner TransportMode enum carries cableway,
+  // funicular and lift as separate values, but the app exposes them as one
+  // user-facing mode: departures of all three kinds must classify and filter
+  // as 'cableway'. Keys must stay exact enum spellings — the substring scan
+  // would otherwise pick these up as accidents (e.g. monorail → rail).
+  ['cableway', 'cableway'],
+  ['funicular', 'cableway'],
+  ['lift', 'cableway'],
 ]);
+
+/**
+ * Canonical mode → the API TransportMode enum values the server-side
+ * whiteListedModes filter must receive for it. Needed for modes that bundle
+ * several enum values: whiteListedModes: ["cableway"] alone would exclude
+ * funicular and lift departures server-side, while the client-side filter —
+ * which runs on canonicalized modes — would keep them.
+ * @type {Map<string, string[]>}
+ */
+export const SERVER_MODE_EXPANSION = new Map([['cableway', ['cableway', 'funicular', 'lift']]]);
 
 /**
  * Map a single transport-mode token to its canonical UI string.
