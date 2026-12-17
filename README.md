@@ -42,8 +42,6 @@ Click the **📋 share** button (top left, next to the compass) to copy a sharea
 - Selected transport modes
 - Station coordinates, so the 🗺️ map button works in the shared board
 
-The link contains no personal data: the coordinates are the station's, not yours.
-
 When someone opens your link, the station loads automatically. Saving it to your favorites is a separate step (heart button).
 
 ## Features
