@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.45.2] - 2026-12-17
+
+- **why:** Release 1.45.0 added the `cableway` mode but left the user-facing summaries listing six modes; README and the entry document metadata now cover all seven
+- **model:** kompis/qwen3.8-flash-next-unsloth-ud-q3_k_xl
+- **tags:** docs, readme, seo, transport-modes
+
+### Added
+
+- `README.md`: `🚡 Cableway (Taubane)` in the settings list, 🚡 in the transport icon list, "cableways" in the intro sentence
+- `docs/memory/archive/2026-12-17-user-facing-mode-list-checklist.md`: the five places a transport mode change must touch, including the two summaries no test covers; indexed in `docs/memory/INDEX.md`
+
+### Changed
+
+- `README.md`: the mode list now pairs each English app label with its Norwegian name (`Bus (Buss)` … `Cableway (Taubane)`); the Water, Coach and Cableway clarifiers moved into a sentence below the list
+- `README.md`: the share-link section lists the stop ID and station coordinates the link carries, and states the coordinates belong to the station, not the user
+- `src/index.html`: meta description mentions cableway; keywords add `coach`, `cableway`, `funicular`
+
+### Fixed
+
+- `README.md`: typo in the realtime indicator line — "red solit dot" → "red solid dot"
+
 ## [1.45.1] - 2026-12-14
 
 - **why:** Publishes to the Pages branch occasionally committed zero-byte files to gh-pages; the deploy step now rejects that state before it can be committed

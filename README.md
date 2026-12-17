@@ -1,6 +1,6 @@
 # Kollektiv.Sanntid.org
 
-Real-time public transport departure board for Norway. Track buses, trams, metro, trains, ferries, and coaches with live departure times from any station or stop across the country.
+Real-time public transport departure board for Norway. Track buses, trams, metro, trains, ferries, coaches, and cableways with live departure times from any station or stop across the country.
 
 **Live app:** [kollektiv.sanntid.org](https://kollektiv.sanntid.org)
 
@@ -38,8 +38,11 @@ If you have no favorites yet, the app pre-seeds **Oslo S** (Oslo's main station)
 
 Click the **📋 share** button (top left, next to the compass) to copy a shareable link to your clipboard. This link includes:
 
-- Your current station
+- Your current station, by name and stop ID
 - Selected transport modes
+- Station coordinates, so the 🗺️ map button works in the shared board
+
+The link contains no personal data: the coordinates are the station's, not yours.
 
 When someone opens your link, the station loads automatically. Saving it to your favorites is a separate step (heart button).
 
@@ -61,11 +64,11 @@ The extra departures are temporary — the count resets when you switch station,
 The app displays upcoming departures with:
 
 - **Line number and destination** for each service (e.g., "Ski ● L2 🚅")
-- **Realtime indicators** — ● solid dot for live tracking, ○ hollow dot for scheduled times, ● red solit dot for delayed
+- **Realtime indicators** — ● solid dot for live tracking, ○ hollow dot for scheduled times, ● red solid dot for delayed
 - **Delay indicator** — the indicator changes to a **red dot** (●) when a live-tracked departure is running **2 minutes or more late**. Only shown when realtime tracking is active and the expected departure is at least 120 seconds after the originally scheduled time. Small adjustments under 2 minutes are treated as normal tracking noise and do not trigger the delay symbol.
 - **Platform/gate information** — shows platforms (⚏10), gates (◆A), or stops (▪B) where available. When a service has no platform code — for example a rail-replacement bus — the cell shows the stop name instead, minus the station name already in the header (e.g. "Trelastgata" rather than "Oslo S Trelastgata"). A one-character remainder is a stop-name suffix (e.g. "Munkelia T"), not a platform, and shows nothing
 - **Departure time and countdown** — a live countdown and the expected departure clock time (HH:MM), shown together, for example `03:20 → 14:05`
-- **Transport icons** (🚌 🚋 🚇 🚅 🛳️ 🚍) to identify the vehicle type
+- **Transport icons** (🚌 🚋 🚇 🚅 🛳️ 🚍 🚡) to identify the vehicle type
 - **Cancellation notices** — cancelled departures appear with strikethrough and reduced opacity
 - **Automatic updates** every 60 seconds (configurable)
 
@@ -93,14 +96,17 @@ Pick from five sizes: Tiny, Small, Medium, Large, or Extra Large. Changes apply 
 
 Filter which transport types appear on your board:
 
-- 🚌 Bus
+- 🚌 Bus (Buss)
 - 🚇 Metro (T-bane)
 - 🚋 Tram (Trikk)
-- 🚅 Rail (Tog)
-- 🛳️ Water (Ferry)
-- 🚍 Coach (Long-distance bus)
+- 🚅 Train (Tog)
+- 🛳️ Water (Båt)
+- 🚍 Coach (Ekspressbuss)
+- 🚡 Cableway (Taubane)
 
-Uncheck any type to hide it from your departures.
+Uncheck any type to hide it from your departures. Water covers ferries and
+boats. Coach means long-distance buses. Cableway covers gondolas, cable cars,
+funiculars, and lifts.
 
 #### Language
 
