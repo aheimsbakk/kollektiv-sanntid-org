@@ -38,17 +38,21 @@ open `http://localhost:8000/src/`.
 
 ## Commands
 
-| Command                | What it does                                      |
-| ---------------------- | ------------------------------------------------- |
-| `npm test`             | Runs the test suite (`tests/run.mjs`)             |
-| `npm run coverage`     | Test suite with coverage report and thresholds    |
-| `npm run lint`         | Runs ESLint over `src/`, `tests/`, and the config |
-| `npm run lint:fix`     | Fixes autofixable ESLint problems                 |
-| `npm run format`       | Formats `src/**` and `tests/**` with Prettier     |
-| `npm run format:check` | Fails if any formatted file is out of date        |
+| Command                | What it does                                        |
+| ---------------------- | --------------------------------------------------- |
+| `npm test`             | Runs the test suite (`tests/run.mjs`)               |
+| `npm run check`        | Lint, then the full test suite with coverage floors |
+| `npm run coverage`     | Test suite with coverage report and thresholds      |
+| `npm run lint`         | Runs ESLint over `src/`, `tests/`, and the config   |
+| `npm run lint:fix`     | Fixes autofixable ESLint problems                   |
+| `npm run format`       | Formats `src/**` and `tests/**` with Prettier       |
+| `npm run format:check` | Fails if any formatted file is out of date          |
 
 Linting and coverage are local steps only: CI runs neither, and the deploy
 publishes `src/` alone, so no dev tooling reaches the deployed version.
+`npm run check` is the single local gate — it runs `lint`, then `coverage`
+(which runs the full suite), and fails if any part fails. `npm test` stays
+suite-only because CI runs it.
 
 `npm run coverage` uses Node's built-in V8 coverage (no extra dependency)
 and fails below its minimum thresholds — 65% lines, 75% branches, 80%

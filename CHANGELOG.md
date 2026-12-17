@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.45.4] - 2026-12-17
+
+- **why:** Lint and coverage existed as separate manual commands; one local command should gate a change, and the boundary with CI (`npm test` stays suite-only) needed to be explicit
+- **model:** kompis/qwen3.8-flash-next-unsloth-ud-q3_k_xl
+- **tags:** tooling, coverage, lint, check-script
+
+### Added
+
+- `package.json`: `npm run check` — runs `lint`, then `coverage` (which runs the full suite with the 65/75/80 floors); fails if any part fails
+
+### Changed
+
+- `CONTRIBUTING.md`: commands table lists `npm run check` as the single local gate; the note states `npm test` stays suite-only because CI runs it
+- Memory entry on coverage policy now records the check gate and the rule never to wire lint or coverage into `npm test`, the suite runner, or CI
+
 ## [1.45.3] - 2026-12-17
 
 - **why:** The repo had no linter; correctness slips like unused variables and swallowed error objects reached review. Lint and coverage are local steps by policy — CI and the deploy stay untouched
