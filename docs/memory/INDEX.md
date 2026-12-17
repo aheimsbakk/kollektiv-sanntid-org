@@ -14,3 +14,4 @@
 | Entur rail-replacement quay: sentinel NSR:Quay:1 with empty publicCode          | fact     | medium     | entur, quay, rail-replacement, platform-label |         | archive/2026-12-13-entur-quay-sentinel.md              |
 | Munkelia bus quay: empty publicCode + stop place suffix T                       | fact     | medium     | entur, quay, platform-label, munkelia         |         | archive/2026-12-13-munkelia-quay-suffix-fallback.md    |
 | Substring mode matcher needs future rework                                      | warning  | high       | entur, mode-mapper, substring, false-positive |         | archive/2026-12-13-substring-mode-matcher.md           |
+| New transport mode must update user-facing summaries                            | warning  | medium     | docs, readme, transport-modes, release        |         | archive/2026-12-17-user-facing-mode-list-checklist.md  |
