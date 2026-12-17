@@ -259,7 +259,7 @@ const gqlRejected = () => okJson({ errors: [{ message: 'AST rejected' }] });
 // ── Test 4: happy path — the remembered variant answers in one request ───────
 {
   let fetchCount = 0;
-  const mockFetch = async (url, opts) => {
+  const mockFetch = async () => {
     fetchCount++;
     return { json: async () => fakeResp };
   };

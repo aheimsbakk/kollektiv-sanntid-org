@@ -29,7 +29,7 @@ function testUrlEncoding() {
 
 // Mock fetch to simulate Entur's response for Norwegian characters
 function createMockFetch() {
-  return async (url, opts) => {
+  return async (url) => {
     console.log('\nMock fetch called with URL:', url);
 
     // Check if the URL contains properly encoded Norwegian characters

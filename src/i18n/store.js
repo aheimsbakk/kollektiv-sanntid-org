@@ -19,7 +19,7 @@ function initLanguage() {
     } else {
       currentLanguage = detectBrowserLanguage();
     }
-  } catch (e) {
+  } catch {
     currentLanguage = detectBrowserLanguage();
   }
   return currentLanguage;

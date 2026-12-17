@@ -1,4 +1,4 @@
-const VERSION = '1.45.2';
+const VERSION = '1.45.3';
 const CACHE_NAME = `departures-v${VERSION}`;
 const ASSETS = [
   './',
@@ -135,7 +135,7 @@ self.addEventListener('fetch', (ev) => {
           const cache = await caches.open(CACHE_NAME);
           cache.put(req, netRes.clone()).catch((err) => console.warn('[SW] cache.put failed', err));
           return netRes;
-        } catch (e) {
+        } catch {
           const cached = (await caches.match(req)) || (await caches.match('./'));
           return cached || new Response('Offline', { status: 503, statusText: 'Offline' });
         }
@@ -168,7 +168,7 @@ self.addEventListener('fetch', (ev) => {
         // Cache the response for future use
         cache.put(req, netRes.clone()).catch((err) => console.warn('[SW] cache.put failed', err));
         return netRes;
-      } catch (e) {
+      } catch {
         // Offline and not in cache
         return new Response('Offline', { status: 503, statusText: 'Offline' });
       }

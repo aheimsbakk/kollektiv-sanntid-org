@@ -6,7 +6,7 @@
 - **Framework:** None (vanilla browser APIs)
 - **Dependency Manager:** npm (`package-lock.json`)
 - **Node type:** `"type": "module"` in `package.json`
-- **Dev dependencies:** `prettier@3.5.3`
+- **Dev dependencies:** `prettier@3.5.3`, `eslint@10.16.0`, `@eslint/js@10.0.1`, `globals@17.15.0`
 - **Naming conventions:**
   - Files and directories: `kebab-case` (e.g. `fetch-loop.js`, `scroll-more.css`)
   - JavaScript exports: `camelCase` (e.g. `createDepartureNode`, `buildVariants`)
@@ -44,8 +44,9 @@ work/
 ├── CONTRIBUTING.md                    # Developer setup, commands, scripts, workflow
 ├── CNAME                              # Domain: kollektiv.sanntid.org
 ├── README.md                          # User-facing documentation
+├── eslint.config.mjs                  # ESLint flat config (local lint only; not run in CI)
 ├── opencode.json                      # OpenCode IDE configuration
-├── package.json                       # npm manifest (dev deps: prettier)
+├── package.json                       # npm manifest (dev deps: prettier, eslint)
 ├── package-lock.json                  # Locked dependency tree
 ├── .gitignore                         # Excluded paths
 ├── .prettierrc                        # Prettier style configuration

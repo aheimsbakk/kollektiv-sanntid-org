@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.45.3] - 2026-12-17
+
+- **why:** The repo had no linter; correctness slips like unused variables and swallowed error objects reached review. Lint and coverage are local steps by policy — CI and the deploy stay untouched
+- **model:** kompis/qwen3.8-flash-next-unsloth-ud-q3_k_xl
+- **tags:** tooling, eslint, coverage, lint
+
+### Added
+
+- `eslint.config.mjs`: ESLint 10 flat config — `js.configs.recommended` with scoped globals for browser `src/`, the classic `theme-bootstrap.js` script, the `src/sw.js` worker scope, and Node-plus-browser stubs in `tests/`
+- `package.json` scripts: `lint` and `lint:fix` (lints all 48 `src/` files, all 48 `tests/` files, and the config itself), `coverage` (Node built-in V8 coverage; floors 65% lines, 75% branches, 80% functions against the current 67.08/75.59/80.43)
+- Dev dependencies, exact pins: `eslint@10.16.0`, `@eslint/js@10.0.1`, `globals@17.15.0`
+- Memory entries for the local-only lint policy, the npm registry version cutoff, and the coverage threshold decisions
+
+### Changed
+
+- `src/`, `tests/`: removed unused imports, catch bindings, and function parameters flagged by ESLint; behavior unchanged
+- `src/entur/http.js`: the JSON parse `SyntaxError` now sets `cause`, so the original error survives for diagnostics
+- `CONTRIBUTING.md`: documents the new commands, the local-only policy, the Node 20.19+ requirement from ESLint 10, and lint in the release checklist
+
 ## [1.45.2] - 2026-12-17
 
 - **why:** Release 1.45.0 added the `cableway` mode but left the user-facing summaries listing six modes; README and the entry document metadata now cover all seven

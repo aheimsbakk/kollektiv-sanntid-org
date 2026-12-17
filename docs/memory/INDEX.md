@@ -15,3 +15,6 @@
 | Munkelia bus quay: empty publicCode + stop place suffix T                       | fact     | medium     | entur, quay, platform-label, munkelia         |         | archive/2026-12-13-munkelia-quay-suffix-fallback.md    |
 | Substring mode matcher needs future rework                                      | warning  | high       | entur, mode-mapper, substring, false-positive |         | archive/2026-12-13-substring-mode-matcher.md           |
 | New transport mode must update user-facing summaries                            | warning  | medium     | docs, readme, transport-modes, release        |         | archive/2026-12-17-user-facing-mode-list-checklist.md  |
+| ESLint is local-only linting, never CI or deploy                                | decision | high       | lint, eslint, ci, tooling, devdeps            |         | archive/2026-12-17-eslint-local-only.md                |
+| npm registry excludes versions published after its cutoff date                  | warning  | medium     | npm, registry, versions, install              |         | archive/2026-12-17-npm-registry-cutoff.md              |
+| Coverage script is local-only with Node built-in thresholds                     | decision | medium     | coverage, testing, tooling, node              |         | archive/2026-12-17-coverage-exclude-flag-behavior.md   |
