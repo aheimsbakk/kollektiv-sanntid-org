@@ -117,7 +117,9 @@ export async function postAndParse(apiUrl, clientName, fetchFn, query, variables
   try {
     json = await resp.json();
   } catch (err) {
-    throw new SyntaxError(`Failed to parse JSON response: ${err?.message ?? String(err)}`);
+    throw new SyntaxError(`Failed to parse JSON response: ${err?.message ?? String(err)}`, {
+      cause: err,
+    });
   }
 
   return { json, resp };
