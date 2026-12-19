@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.45.4] - 2026-12-19
+
+- **why:** A compliance audit found governance changes left uncommitted in the working tree: a new self-contained references rule, additions to the verification and cleanup rules, and the removal of the subagent deny in the vibe agent config
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** rules, agents, governance
+
+### Added
+
+- `.opencode/RULES.md` rule 29: committed text must not cite task-local shorthand; state intent in plain language and cite durable records only as a supplement
+
+### Changed
+
+- `.opencode/RULES.md`: rule 19 now greps changed files for shorthand markers before completion; rule 20 requires rewriting dangling references before deleting a planning artifact; the conflict-resolution order names the full "Workflow & Scoping (I)" section
+- `.opencode/agents/vibe.md`: removed the subagent deny permission
+
 ## [1.45.3] - 2026-12-17
 
 - **why:** The repo had no linter; correctness slips like unused variables and swallowed error objects reached review. Lint and coverage are local steps by policy — CI and the deploy stay untouched
