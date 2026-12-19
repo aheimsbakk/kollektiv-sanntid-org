@@ -1,4 +1,4 @@
-const VERSION = '1.45.4';
+const VERSION = '1.45.5';
 const CACHE_NAME = `departures-v${VERSION}`;
 const ASSETS = [
   './',
@@ -57,6 +57,7 @@ const ASSETS = [
   './ui/platform-label.js',
   './ui/options.js',
   './ui/options/index.js',
+  './ui/options/field-events.js',
   './ui/options/settings-store.js',
   './ui/options/transport-modes.js',
   './ui/options/station-autocomplete.js',
@@ -64,12 +65,14 @@ const ASSETS = [
   './ui/options/language-switcher.js',
   './ui/options/panel-lifecycle.js',
   './ui/share-button.js',
+  './ui/share-code.js',
   './ui/station-dropdown.js',
   './ui/station-storage.js',
   './ui/theme-toggle.js',
   './ui/mode-utils.js',
   './ui/osm-button.js',
   './ui/gps-dropdown.js',
+  './ui/gps-dropdown-items.js',
   './manifest.webmanifest',
   './icons/favicon.svg',
   './icons/icon-192.svg',

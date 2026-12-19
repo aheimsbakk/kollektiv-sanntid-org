@@ -7,6 +7,7 @@ import { createModesSection } from './transport-modes.js';
 import { createStationAutocomplete } from './station-autocomplete.js';
 import { createLanguageSwitcher } from './language-switcher.js';
 import { createPanelLifecycle } from './panel-lifecycle.js';
+import { wireFieldEvents } from './field-events.js';
 
 /**
  * Create the slide-in options panel.
@@ -191,99 +192,17 @@ export function createOptionsPanel(defaults, onApply, onLanguageChange) {
     }
   }
 
-  // ── Input event wiring ───────────────────────────────────────────────────
-
-  /**
-   * Clamp a numeric input's text to the shared limits.
-   * Empty or non-numeric text falls back to the given default.
-   */
-  function clampField(inp, min, max, fallback) {
-    const val = inp.value.trim();
-    if (val === '') {
-      inp.value = fallback;
-      return;
-    }
-    const n = Number(val);
-    if (!Number.isFinite(n)) {
-      inp.value = fallback;
-      return;
-    }
-    inp.value = Math.min(max, Math.max(min, Math.floor(n)));
-  }
-
-  // Keyboard: Enter advances focus through fields
-  inpStation.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !stationAC.isOpen()) {
-      e.preventDefault();
-      inpNum.focus();
-    }
-  });
-
-  inpNum.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      clampField(
-        inpNum,
-        SETTINGS_LIMITS.NUM_DEPARTURES_MIN,
-        SETTINGS_LIMITS.NUM_DEPARTURES_MAX,
-        defaults.NUM_DEPARTURES || 2
-      );
-      applyChanges();
-      inpInt.focus();
-    }
-  });
-
-  inpInt.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      clampField(
-        inpInt,
-        SETTINGS_LIMITS.FETCH_INTERVAL_MIN,
-        SETTINGS_LIMITS.FETCH_INTERVAL_MAX,
-        defaults.FETCH_INTERVAL || 60
-      );
-      applyChanges();
-      selSize.focus();
-    }
-  });
-
-  selSize.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      btnClose.focus();
-    }
-  });
-
-  // Blur: validate then apply — covers mobile Chrome where the numeric keyboard
-  // "Done" button fires blur but not keydown Enter.
-  inpNum.addEventListener('blur', () => {
-    clampField(
-      inpNum,
-      SETTINGS_LIMITS.NUM_DEPARTURES_MIN,
-      SETTINGS_LIMITS.NUM_DEPARTURES_MAX,
-      defaults.NUM_DEPARTURES || 2
-    );
-    applyChanges();
-  });
-
-  inpInt.addEventListener('blur', () => {
-    clampField(
-      inpInt,
-      SETTINGS_LIMITS.FETCH_INTERVAL_MIN,
-      SETTINGS_LIMITS.FETCH_INTERVAL_MAX,
-      defaults.FETCH_INTERVAL || 60
-    );
-    applyChanges();
-  });
-
-  // Focus: select-all for quick editing
-  inpNum.addEventListener('focus', () => inpNum.select());
-  inpInt.addEventListener('focus', () => inpInt.select());
-
-  // Text size: apply immediately
-  selSize.addEventListener('change', () => {
-    applyChanges();
-    lifecycle.showToast(t('textSizeUpdated'));
+  // ── Input event wiring ─────────────────────────────────────────────────────
+  wireFieldEvents({
+    inpStation,
+    inpNum,
+    inpInt,
+    selSize,
+    btnClose,
+    stationAC,
+    defaults,
+    applyChanges,
+    showToast: (msg) => lifecycle.showToast(msg),
   });
 
   // ── updateFields (called on panel open to sync with runtime defaults) ────

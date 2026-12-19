@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.45.5] - 2026-12-19
+
+- **why:** Three UI modules exceeded the 300-line split limit and each mixed two responsibilities; the split keeps every file focused
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** refactor, ui, module-split
+
+### Changed
+
+- `src/ui/share-button.js`: the URL codec moved to `src/ui/share-code.js`; the button module re-exports `encodeSettings`/`decodeSettings` so existing callers keep working
+- `src/ui/options/index.js`: field event wiring (clamp, Enter/blur/focus/change) moved to `src/ui/options/field-events.js`
+- `src/ui/gps-dropdown.js`: dropdown node builders moved to `src/ui/gps-dropdown-items.js`
+- `src/sw.js`: the three new modules added to the offline cache ASSETS list
+- `CODEBASE.md`: tree, mapping tables, and dependency graph updated for the new modules
+
 ## [1.45.4] - 2026-12-19
 
 - **why:** A compliance audit found governance changes left uncommitted in the working tree: a new self-contained references rule, additions to the verification and cleanup rules, and the removal of the subagent deny in the vibe agent config
