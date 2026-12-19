@@ -5,10 +5,10 @@ release steps. For what the app does and how to use it, see `README.md`.
 
 ## What you need
 
-- Node.js 20 or newer. The test suite uses the built-in `node:test` runner and
-  `AbortSignal.timeout`.
-- No build step and no runtime dependencies. The only devDependency is
-  `prettier@3.5.3`.
+- Node.js 20.19 or newer. The test suite uses the built-in `node:test` runner
+  and `AbortSignal.timeout`; ESLint 10 requires Node 20.19+, 22.13+, or 24+.
+- No build step and no runtime dependencies. Dev dependencies: `prettier`
+  (formatting) and `eslint` with `@eslint/js` and `globals` (local linting).
 
 ## Set up
 
@@ -38,11 +38,27 @@ open `http://localhost:8000/src/`.
 
 ## Commands
 
-| Command                | What it does                                  |
-| ---------------------- | --------------------------------------------- |
-| `npm test`             | Runs the test suite (`tests/run.mjs`)         |
-| `npm run format`       | Formats `src/**` and `tests/**` with Prettier |
-| `npm run format:check` | Fails if any formatted file is out of date    |
+| Command                | What it does                                      |
+| ---------------------- | ------------------------------------------------- |
+| `npm test`             | Runs the test suite (`tests/run.mjs`)             |
+| `npm run coverage`     | Test suite with coverage report and thresholds    |
+| `npm run lint`         | Runs ESLint over `src/`, `tests/`, and the config |
+| `npm run lint:fix`     | Fixes autofixable ESLint problems                 |
+| `npm run format`       | Formats `src/**` and `tests/**` with Prettier     |
+| `npm run format:check` | Fails if any formatted file is out of date        |
+
+Linting and coverage are local steps only: CI runs neither, and the deploy
+publishes `src/` alone, so no dev tooling reaches the deployed version.
+
+`npm run coverage` uses Node's built-in V8 coverage (no extra dependency)
+and fails below its minimum thresholds — 65% lines, 75% branches, 80%
+functions — which lock in the current level; raise them as coverage
+improves. `--test-coverage-include-all` lists files no suite loads at 0%,
+so the boot and wiring layer shows as uncovered. The four live-API probes
+are excluded by design: they are not registered in `tests/run.mjs`, so they
+never run and never appear in the report. Do not add
+`--test-coverage-exclude` flags — Node then lists every test file in the
+report, which shifts the aggregate and breaks threshold comparability.
 
 ## Repository scripts
 
@@ -159,8 +175,8 @@ bullets, and at least one category heading in the newest entry.
    `sw.js` itself and `sitemap.xml` are not listed in `ASSETS`.
 3. Bump the version: `./scripts/bump-version.sh patch|minor|major`. This also
    sets `<lastmod>` in `src/sitemap.xml` to the release date.
-4. Run `npm test`, `npm run format:check`, and `./scripts/verify-codebase-sync.sh`.
-   All three must pass.
+4. Run `npm test`, `npm run lint`, `npm run format:check`, and
+   `./scripts/verify-codebase-sync.sh`. All four must pass.
 5. Merge to `main`. `static.yml` publishes `src/` to GitHub Pages.
 
 ## CI/CD workflows

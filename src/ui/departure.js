@@ -246,7 +246,7 @@ export function createDepartureNode(item, stationName = null) {
       }
       dest.appendChild(wrapper);
     }
-  } catch (e) {
+  } catch {
     dest.textContent = destinationText;
   }
 

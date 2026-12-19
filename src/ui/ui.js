@@ -1,6 +1,6 @@
 // Minimal UI helpers: create container and manage departure list
 import { t } from '../i18n.js';
-import { DEFAULTS, UI_EMOJIS } from '../config.js';
+import { UI_EMOJIS } from '../config.js';
 import { createStationDropdown, isStationInFavorites } from './station-dropdown.js';
 import { createFooter } from './footer.js';
 export { updateFooterTranslations } from './footer.js';

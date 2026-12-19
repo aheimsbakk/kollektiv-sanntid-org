@@ -92,7 +92,7 @@ global.document = {
 const { getRecentStations, addRecentStation, isStationInFavorites, getDefaultStation } =
   await import('../src/ui/station-dropdown.js');
 const { updateFavoriteButton } = await import('../src/ui/ui.js');
-const { UI_EMOJIS, DEFAULT_FAVORITE } = await import('../src/config.js');
+const { UI_EMOJIS } = await import('../src/config.js');
 
 // --- getDefaultStation tests ---
 

@@ -6,7 +6,7 @@
 - **Framework:** None (vanilla browser APIs)
 - **Dependency Manager:** npm (`package-lock.json`)
 - **Node type:** `"type": "module"` in `package.json`
-- **Dev dependencies:** `prettier@3.5.3`
+- **Dev dependencies:** `prettier@3.5.3`, `eslint@10.16.0`, `@eslint/js@10.0.1`, `globals@17.15.0`
 - **Naming conventions:**
   - Files and directories: `kebab-case` (e.g. `fetch-loop.js`, `scroll-more.css`)
   - JavaScript exports: `camelCase` (e.g. `createDepartureNode`, `buildVariants`)
@@ -44,8 +44,9 @@ work/
 ├── CONTRIBUTING.md                    # Developer setup, commands, scripts, workflow
 ├── CNAME                              # Domain: kollektiv.sanntid.org
 ├── README.md                          # User-facing documentation
+├── eslint.config.mjs                  # ESLint flat config (local lint only; not run in CI)
 ├── opencode.json                      # OpenCode IDE configuration
-├── package.json                       # npm manifest (dev deps: prettier)
+├── package.json                       # npm manifest (dev deps: prettier, eslint)
 ├── package-lock.json                  # Locked dependency tree
 ├── .gitignore                         # Excluded paths
 ├── .prettierrc                        # Prettier style configuration
@@ -144,7 +145,8 @@ work/
 │       ├── ui.js                      # createBoardElements, updateFavoriteButton, clearList (+ updateFooterTranslations re-export)
 │       ├── departure.js               # isDepartureDelayed, createDepartureNode, updateDepartureCountdown
 │       ├── options.js                 # Re-export shim → ./options/index.js
-│       ├── share-button.js            # encodeSettings, decodeSettings, createShareButton
+│       ├── share-button.js            # createShareButton + backward-compat re-exports of share-code.js
+│       ├── share-code.js              # encodeSettings, decodeSettings (pure share-URL codec)
 │       ├── station-dropdown.js        # createStationDropdown + backward-compat re-exports of station-storage.js
 │       ├── station-storage.js         # getRecentStations, getDefaultStation, addRecentStation, removeFromFavorites, isStationInFavorites, modesEqual (favorites persistence + shape validation)
 │       ├── theme-toggle.js            # createThemeToggle, initTheme, getTheme (kollektiv-theme key, storage-guarded)
@@ -153,8 +155,10 @@ work/
 │       ├── platform-label.js          # resolvePlatformText, stripStationPrefix (pure platform label resolution)
 │       ├── footer.js                  # createFooter, updateFooterTranslations
 │       ├── gps-dropdown.js            # createGpsButton (compass + dropdown, geolocation, destroy)
+│       ├── gps-dropdown-items.js      # createStatusNode, buildStopItem (GPS dropdown node builders)
 │       └── options/                   # Options panel sub-modules
 │           ├── index.js               # createOptionsPanel orchestrator (assemble, change tracking)
+│           ├── field-events.js        # clampField + Enter/blur/focus wiring for the numeric and size fields
 │           ├── settings-store.js      # validateOptions, diffOptions
 │           ├── transport-modes.js     # createModesSection (checkbox table, toggle-all, debounced apply)
 │           ├── station-autocomplete.js # createStationAutocomplete (debounced search, keyboard nav, blur auto-select, _explicitSelection)
@@ -271,6 +275,7 @@ work/
 | Departure component       | `src/ui/departure.js`                       |
 | Options panel shim        | `src/ui/options.js`                         |
 | Share button              | `src/ui/share-button.js`                    |
+| Share URL codec           | `src/ui/share-code.js`                      |
 | Station dropdown          | `src/ui/station-dropdown.js`                |
 | Station favorites storage | `src/ui/station-storage.js`                 |
 | Theme toggle              | `src/ui/theme-toggle.js`                    |
@@ -279,7 +284,9 @@ work/
 | Platform label resolver   | `src/ui/platform-label.js`                  |
 | Footer                    | `src/ui/footer.js`                          |
 | GPS dropdown              | `src/ui/gps-dropdown.js`                    |
+| GPS dropdown items        | `src/ui/gps-dropdown-items.js`              |
 | Options orchestrator      | `src/ui/options/index.js`                   |
+| Options field events      | `src/ui/options/field-events.js`            |
 | Options settings store    | `src/ui/options/settings-store.js`          |
 | Options transport modes   | `src/ui/options/transport-modes.js`         |
 | Options autocomplete      | `src/ui/options/station-autocomplete.js`    |
@@ -452,8 +459,7 @@ src/app.js
 │   │   │   └── src/config.js
 │   │   └── src/ui/station-storage.js
 │   │       ├── src/config.js
-│   │       └── src/ui/share-button.js
-│   │           ├── src/i18n.js
+│   │       └── src/ui/share-code.js
 │   │           └── src/config.js
 │   └── src/ui/footer.js
 │       ├── src/i18n.js
@@ -461,6 +467,9 @@ src/app.js
 ├── src/ui/options/index.js
 │   ├── src/i18n.js
 │   ├── src/config.js
+│   ├── src/ui/options/field-events.js
+│   │   ├── src/i18n.js
+│   │   └── src/config.js
 │   ├── src/ui/options/settings-store.js
 │   ├── src/ui/options/transport-modes.js
 │   │   ├── src/config.js
@@ -477,7 +486,7 @@ src/app.js
 ├── src/app/url-import.js
 │   ├── src/config.js
 │   ├── src/i18n.js
-│   ├── src/ui/share-button.js
+│   ├── src/ui/share-code.js
 │   └── src/app/settings.js
 ├── src/app/render.js
 │   ├── src/time.js
@@ -504,11 +513,18 @@ src/app.js
 │   ├── src/config.js
 │   ├── src/i18n.js
 │   ├── src/ui/share-button.js
+│   │   ├── src/i18n.js
+│   │   ├── src/config.js
+│   │   └── src/ui/share-code.js
+│   │       └── src/config.js
 │   ├── src/ui/theme-toggle.js
 │   └── src/ui/ui.js
 ├── src/app/gps-bar.js
 │   ├── src/ui/gps-dropdown.js
 │   │   ├── src/entur/gps-search.js
+│   │   ├── src/ui/gps-dropdown-items.js
+│   │   │   ├── src/config.js
+│   │   │   └── src/i18n.js
 │   │   ├── src/config.js
 │   │   └── src/i18n.js
 │   └── src/ui/osm-button.js

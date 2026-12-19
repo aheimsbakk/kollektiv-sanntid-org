@@ -12,32 +12,14 @@
 
 import { fetchNearbyStops } from '../entur/gps-search.js';
 import {
-  TRANSPORT_MODE_EMOJIS,
   ALL_TRANSPORT_MODES,
   UI_EMOJIS,
   DEFAULTS,
-  GPS_STOP_LINE_TEMPLATE,
   GPS_MAX_RESULTS,
   GPS_SEARCH_RADIUS_KM,
 } from '../config.js';
 import { t } from '../i18n.js';
-
-/**
- * Build a mode-emoji string for the given modes array.
- * Only includes known transport modes; unknown modes are silently skipped.
- *
- * @param {string[]} modes
- * @returns {string}
- */
-function getModeEmojis(modes) {
-  if (!Array.isArray(modes) || modes.length === 0) return '';
-  return modes
-    .map((m) => String(m).toLowerCase())
-    .filter((m) => ALL_TRANSPORT_MODES.includes(m))
-    .map((m) => TRANSPORT_MODE_EMOJIS[m] || '')
-    .filter(Boolean)
-    .join('');
-}
+import { buildStopItem, statusNode } from './gps-dropdown-items.js';
 
 /**
  * Create a GPS compass button + nearby-stops dropdown component.
@@ -141,44 +123,6 @@ export function createGpsButton(onStationSelect) {
     }
   }
 
-  /** Build a plain status / error message node. */
-  function statusNode(text, isError = false) {
-    const el = document.createElement('div');
-    el.className = 'gps-dropdown-status' + (isError ? ' gps-dropdown-error' : '');
-    el.textContent = text;
-    return el;
-  }
-
-  /**
-   * Build a clickable stop item from a fetchNearbyStops result entry.
-   * The stop data is registered in stopsMap so the delegated listener can
-   * retrieve it without attaching a per-item event listener (Rule §11).
-   */
-  function buildStopItem(stop) {
-    const item = document.createElement('button');
-    item.className = 'gps-dropdown-item';
-    item.type = 'button';
-    item.setAttribute('role', 'option');
-
-    // Render from GPS_STOP_LINE_TEMPLATE.
-    // {distance} includes the unit (e.g. "186m"); empty string when unavailable.
-    const distStr = stop.distance != null ? `${stop.distance}${t('gpsMeters')}` : '';
-    const text = GPS_STOP_LINE_TEMPLATE.replace('{name}', stop.name)
-      .replace('{modes}', getModeEmojis(stop.modes))
-      .replace('{distance}', distStr)
-      .replace(/[ \t]{2,}/g, ' ') // collapse double spaces when {modes} is empty
-      .trim();
-    item.textContent = text;
-
-    // Stable id so aria-activedescendant can reference the highlighted option
-    item.id = 'gps-item-' + stopsMap.size;
-
-    // Register stop data keyed by element — no per-item listener needed.
-    stopsMap.set(item, stop);
-
-    return item;
-  }
-
   // ── Delegated click handler on the menu (single listener, Rule §11) ──────────
 
   menu.addEventListener('click', (e) => {
@@ -256,7 +200,7 @@ export function createGpsButton(onStationSelect) {
           if (stops.length === 0) {
             openWith([statusNode(t('gpsNoResults'))]);
           } else {
-            openWith(stops.map(buildStopItem));
+            openWith(stops.map((stop) => buildStopItem(stop, stopsMap)));
           }
         } catch (err) {
           console.warn('GPS station fetch failed', err);

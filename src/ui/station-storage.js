@@ -9,7 +9,7 @@
  */
 
 import { DEFAULTS, DEFAULT_FAVORITE } from '../config.js';
-import { decodeSettings } from './share-button.js';
+import { decodeSettings } from './share-code.js';
 
 const STORAGE_KEY = 'recent-stations';
 

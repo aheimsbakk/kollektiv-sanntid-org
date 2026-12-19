@@ -12,7 +12,7 @@
 
 import { DEFAULTS } from '../config.js';
 import { setLanguage } from '../i18n.js';
-import { decodeSettings } from '../ui/share-button.js';
+import { decodeSettings } from '../ui/share-code.js';
 import { saveSettings } from './settings.js';
 
 /**

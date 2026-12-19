@@ -4,13 +4,13 @@ import { fetchDepartures } from '../src/entur/index.js';
 console.log('Running entur.empty.test.mjs');
 
 let called = false;
-const mockFetch = async (url, opts) => {
+const mockFetch = async () => {
   called = true;
   // Respond with a valid GraphQL envelope but no estimatedCalls
   return {
     ok: true,
     json: async () => ({ data: { stopPlace: { estimatedCalls: [] } } }),
-    headers: { get: (k) => 'application/json' },
+    headers: { get: () => 'application/json' },
   };
 };
 

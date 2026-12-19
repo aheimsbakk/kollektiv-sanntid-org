@@ -186,7 +186,9 @@ globalThis.fetch = async () => ({
 });
 
 // ── Build component ───────────────────────────────────────────────────────────
-let selected = null;
+// No initializer: the first read happens after an explicit reset, so a
+// starting value would be a useless assignment.
+let selected;
 const container = createGpsButton((station) => {
   selected = station;
 });

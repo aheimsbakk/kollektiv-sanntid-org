@@ -1,5 +1,53 @@
 # Changelog
 
+## [1.45.5] - 2026-12-19
+
+- **why:** Three UI modules exceeded the 300-line split limit and each mixed two responsibilities; the split keeps every file focused
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** refactor, ui, module-split
+
+### Changed
+
+- `src/ui/share-button.js`: the URL codec moved to `src/ui/share-code.js`; the button module re-exports `encodeSettings`/`decodeSettings` so existing callers keep working
+- `src/ui/options/index.js`: field event wiring (clamp, Enter/blur/focus/change) moved to `src/ui/options/field-events.js`
+- `src/ui/gps-dropdown.js`: dropdown node builders moved to `src/ui/gps-dropdown-items.js`
+- `src/sw.js`: the three new modules added to the offline cache ASSETS list
+- `CODEBASE.md`: tree, mapping tables, and dependency graph updated for the new modules
+
+## [1.45.4] - 2026-12-19
+
+- **why:** A compliance audit found governance changes left uncommitted in the working tree: a new self-contained references rule, additions to the verification and cleanup rules, and the removal of the subagent deny in the vibe agent config
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** rules, agents, governance
+
+### Added
+
+- `.opencode/RULES.md` rule 29: committed text must not cite task-local shorthand; state intent in plain language and cite durable records only as a supplement
+
+### Changed
+
+- `.opencode/RULES.md`: rule 19 now greps changed files for shorthand markers before completion; rule 20 requires rewriting dangling references before deleting a planning artifact; the conflict-resolution order names the full "Workflow & Scoping (I)" section
+- `.opencode/agents/vibe.md`: removed the subagent deny permission
+
+## [1.45.3] - 2026-12-17
+
+- **why:** The repo had no linter; correctness slips like unused variables and swallowed error objects reached review. Lint and coverage are local steps by policy — CI and the deploy stay untouched
+- **model:** kompis/qwen3.8-flash-next-unsloth-ud-q3_k_xl
+- **tags:** tooling, eslint, coverage, lint
+
+### Added
+
+- `eslint.config.mjs`: ESLint 10 flat config — `js.configs.recommended` with scoped globals for browser `src/`, the classic `theme-bootstrap.js` script, the `src/sw.js` worker scope, and Node-plus-browser stubs in `tests/`
+- `package.json` scripts: `lint` and `lint:fix` (lints all 48 `src/` files, all 48 `tests/` files, and the config itself), `coverage` (Node built-in V8 coverage; floors 65% lines, 75% branches, 80% functions against the current 67.08/75.59/80.43)
+- Dev dependencies, exact pins: `eslint@10.16.0`, `@eslint/js@10.0.1`, `globals@17.15.0`
+- Memory entries for the local-only lint policy, the npm registry version cutoff, and the coverage threshold decisions
+
+### Changed
+
+- `src/`, `tests/`: removed unused imports, catch bindings, and function parameters flagged by ESLint; behavior unchanged
+- `src/entur/http.js`: the JSON parse `SyntaxError` now sets `cause`, so the original error survives for diagnostics
+- `CONTRIBUTING.md`: documents the new commands, the local-only policy, the Node 20.19+ requirement from ESLint 10, and lint in the release checklist
+
 ## [1.45.2] - 2026-12-17
 
 - **why:** Release 1.45.0 added the `cableway` mode but left the user-facing summaries listing six modes; README and the entry document metadata now cover all seven
