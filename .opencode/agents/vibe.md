@@ -2,6 +2,9 @@
 description: Interactive Copilot for fast, iterative pair-programming, coding, and debugging directly with the user
 mode: primary
 permissions:
+  - action: subagent
+    resource: "*"
+    effect: deny
   - action: question
     resource: "*"
     effect: deny

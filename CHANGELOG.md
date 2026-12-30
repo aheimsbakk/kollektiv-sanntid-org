@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.45.6] - 2026-12-30
+
+- **why:** The memory store held decisions and doc-owned facts; the updated memory skill routes them to the documents that own them, so the store keeps preferences and short-lived context only
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** memory, adr, docs, governance
+
+### Added
+
+- `docs/adr/`: decision records with an index; ADR-0001 (departure time cell), ADR-0002 (ESLint local-only), and ADR-0003 (local-only coverage) replace the three retired `decision` memory entries
+- `CONTRIBUTING.md`: transport-mode checklist — a mode change touches `src/config.js`, `src/i18n/translations.js`, `src/entur/modes.js`, `README.md`, and the `src/index.html` meta tags; no test covers the last two
+
+### Changed
+
+- `.opencode/skills/memory/SKILL.md`: routes new facts to the owning document, records decisions as ADRs, and retires the `decision` category
+- `.opencode/agents/vibe.md`: the subagent deny permission is back
+- `BLUEPRINT.md`: the departure payload notes that a cancellation can arrive as a bare flag with empty situations
+- `CODEBASE.md`, `scripts/bump-version.sh`, `docs/memory/INDEX.md`: map `docs/adr/`, drop stale memory references, and list the four remaining entries
+
+### Removed
+
+- `docs/memory/archive/`: 11 entries deleted — three decisions moved to `docs/adr/`; eight deleted after verifying their content in CONTRIBUTING.md, BLUEPRINT.md, README.md, and the enforcing tests
+
 ## [1.45.5] - 2026-12-19
 
 - **why:** Three UI modules exceeded the 300-line split limit and each mixed two responsibilities; the split keeps every file focused

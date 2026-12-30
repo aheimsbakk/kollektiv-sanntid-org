@@ -129,7 +129,7 @@ Each normalized departure object contains:
 - `aimedDepartureISO` (string, ISO 8601) — scheduled departure time.
 - `actualDepartureISO` (string, ISO 8601 or null) — actual departure time if available.
 - `realtime` (boolean) — whether the departure time is based on live data.
-- `cancellation` (boolean) — whether the departure is cancelled.
+- `cancellation` (boolean) — whether the departure is cancelled. The flag can be the only signal: situations lists may be empty, leaving no reason text to render.
 - `predictionInaccurate` (boolean) — whether the prediction should be treated as unreliable.
 - `mode` (string) — canonical transport mode identifier.
 - `quay` (object) — platform/quay information with `id`, `publicCode`, and `stopPlaceName` (the quay's stop place name; fallback source for the platform label).

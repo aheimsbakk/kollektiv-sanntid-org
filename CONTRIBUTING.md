@@ -145,6 +145,11 @@ Rules:
 - Run `scripts/verify-codebase-sync.sh` before you finish.
 - `README.md` holds user-facing content only. Setup, commands, scripts, and
   contribution steps belong here.
+- When adding or renaming a transport mode, update five places: `src/config.js`
+  (mode lists and emoji), `src/i18n/translations.js` (labels in 12 languages),
+  `src/entur/modes.js` (mode map), `README.md` (intro, icon list, settings
+  list), and the meta description and keywords in `src/index.html`. No test
+  covers the last two; diff them against `ALL_TRANSPORT_MODES` before shipping.
 
 ## Changelog entry format
 

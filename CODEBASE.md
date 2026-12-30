@@ -66,6 +66,11 @@ work/
 │   └── update.sh                      # Pull shared agent config from the upstream template repo
 ├── departure.sh                       # Original terminal departure board (reference)
 ├── docs/                              # Documentation
+│   ├── adr/                           # Architecture decision records
+│   │   ├── README.md                  # ADR index
+│   │   ├── 0001-departure-time-cell.md
+│   │   ├── 0002-eslint-local-only.md
+│   │   └── 0003-coverage-local-only.md
 │   ├── entur-apis/                    # Entur API reference docs
 │   ├── openstreetmap/                 # OSM integration docs
 │   ├── pwa/                           # PWA/service worker docs
@@ -405,13 +410,14 @@ Run them by hand with `node tests/<file>`.
 
 ### Documentation (`docs/`)
 
-| Blueprint Component | Physical Path                |
-| ------------------- | ---------------------------- |
-| Entur API docs      | `docs/entur-apis/`           |
-| OSM docs            | `docs/openstreetmap/`        |
-| PWA docs            | `docs/pwa/`                  |
-| Share URL encoding  | `docs/share_url_encoding.md` |
-| Memory store        | `docs/memory/`               |
+| Blueprint Component    | Physical Path                |
+| ---------------------- | ---------------------------- |
+| Entur API docs         | `docs/entur-apis/`           |
+| OSM docs               | `docs/openstreetmap/`        |
+| PWA docs               | `docs/pwa/`                  |
+| Share URL encoding     | `docs/share_url_encoding.md` |
+| Memory store           | `docs/memory/`               |
+| Architecture decisions | `docs/adr/`                  |
 
 Folder entries above are mapped as a whole: their individual files are reference
 material (`docs/entur-apis/`, `docs/openstreetmap/`, `docs/pwa/`) or dated
