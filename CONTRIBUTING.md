@@ -65,7 +65,7 @@ report, which shifts the aggregate and breaks threshold comparability.
 | Script                            | Purpose                                                                                                             | Usage                                                             |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `scripts/serve-src.sh`            | Serves `src/` over HTTP; tries python3, python, then node                                                           | `./scripts/serve-src.sh [port]` (default 8000)                    |
-| `scripts/bump-version.sh`         | Bumps `VERSION` in `src/config.js`, `src/sw.js`, `package.json`; sets `<lastmod>` in `src/sitemap.xml` to today     | `./scripts/bump-version.sh [major\|minor\|patch]` (default patch) |
+| `scripts/bump-version.sh`         | bumps `VERSION` in `src/config.js`, `src/sw.js`, `package.json` and the lockfile; sets sitemap `<lastmod>` to today | `./scripts/bump-version.sh [major\|minor\|patch]` (default patch) |
 | `scripts/validate-changelog.sh`   | Checks that the newest `CHANGELOG.md` entry has the required header, metadata bullets, and category headings        | `./scripts/validate-changelog.sh [file]` (default `CHANGELOG.md`) |
 | `scripts/verify-codebase-sync.sh` | Two-way check between `CODEBASE.md` and the repository: documented paths exist, and repository files are documented | `./scripts/verify-codebase-sync.sh`                               |
 
@@ -145,6 +145,11 @@ Rules:
 - Run `scripts/verify-codebase-sync.sh` before you finish.
 - `README.md` holds user-facing content only. Setup, commands, scripts, and
   contribution steps belong here.
+- When adding or renaming a transport mode, update five places: `src/config.js`
+  (mode lists and emoji), `src/i18n/translations.js` (labels in 12 languages),
+  `src/entur/modes.js` (mode map), `README.md` (intro, icon list, settings
+  list), and the meta description and keywords in `src/index.html`. No test
+  covers the last two; diff them against `ALL_TRANSPORT_MODES` before shipping.
 
 ## Changelog entry format
 

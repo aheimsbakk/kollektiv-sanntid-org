@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Bump version in src/sw.js, src/config.js, and package.json according to SemVer
+# Bump version in src/sw.js, src/config.js, package.json, and package-lock.json according to SemVer
 
 set -euo pipefail
 
 SW_FILE="src/sw.js"
 CONFIG_FILE="src/config.js"
 PKG_FILE="package.json"
+LOCK_FILE="package-lock.json"
 SITEMAP_FILE="src/sitemap.xml"
 
-for f in "$SW_FILE" "$CONFIG_FILE" "$PKG_FILE" "$SITEMAP_FILE"; do
+for f in "$SW_FILE" "$CONFIG_FILE" "$PKG_FILE" "$LOCK_FILE" "$SITEMAP_FILE"; do
 	if [ ! -f "$f" ]; then
 		echo "Error: $f not found" >&2
 		exit 1
@@ -68,10 +69,21 @@ fi
 # Update package.json
 "${SED_INPLACE[@]}" "s/\"version\": \"[0-9.]*\"/\"version\": \"$NEW_VERSION\"/" "$PKG_FILE"
 
-# Update sitemap.xml <lastmod> to today's date (see the sitemap rule in
-# docs/memory/INDEX.md and CONTRIBUTING.md "Release checklist")
+# Update the two root version fields in package-lock.json: the top-level one
+# and the "" entry under packages. Both sit directly below the root "name"
+# line, so anchor on that name — a global replace would hit every dependency
+# version in the tree. Without this the lockfile drifts from package.json.
+PKG_NAME=$(sed -n 's/^[[:space:]]*"name": "\([^"]*\)".*/\1/p' "$PKG_FILE" | head -n1)
+if [ -z "$PKG_NAME" ]; then
+	echo "Error: package name not found in $PKG_FILE" >&2
+	exit 1
+fi
+"${SED_INPLACE[@]}" "/\"name\": \"$PKG_NAME\",/{n;s/\"version\": \"[0-9.]*\"/\"version\": \"$NEW_VERSION\"/}" "$LOCK_FILE"
+
+# Update sitemap.xml <lastmod> to today's date (see CONTRIBUTING.md
+# "Release checklist")
 TODAY=$(date +%Y-%m-%d)
 "${SED_INPLACE[@]}" "s|<lastmod>.*</lastmod>|<lastmod>${TODAY}</lastmod>|g" "$SITEMAP_FILE"
 
 echo "Version bumped: $CURRENT → $NEW_VERSION"
-echo "Updated: $SW_FILE, $CONFIG_FILE, $PKG_FILE, $SITEMAP_FILE"
+echo "Updated: $SW_FILE, $CONFIG_FILE, $PKG_FILE, $LOCK_FILE, $SITEMAP_FILE"
