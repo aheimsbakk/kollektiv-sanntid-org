@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.45.7] - 2026-12-30
+
+- **why:** Dependabot alert 1 flagged a moderate minimatch advisory in the dev tree, and the bump script had let the lockfile version field drift across three releases
+- **model:** kompis/qwen4-35b-a3b-ud-q4_k_xl
+- **tags:** deps, security, tooling
+
+### Fixed
+
+- `package-lock.json`: minimatch 11.0.12 → 11.0.31 clears GHSA-p9q2-3w37-w9wr (moderate, superlinear CPU DoS in mergeRows); transitives `@isaacs/nonrecursive-glob-match` and `brace-expansion` moved within their declared ranges
+
+### Changed
+
+- `scripts/bump-version.sh`: syncs the two root `version` fields in `package-lock.json`; the lockfile had drifted to 1.45.2 while `package.json` reached 1.45.5
+- `CONTRIBUTING.md`, `CODEBASE.md`: script descriptions mention the lockfile sync
+- `docs/memory/`: replaced the npm registry-cutoff entry with the verified `min-release-age` mechanism that blocked the fix version
+
 ## [1.45.6] - 2026-12-30
 
 - **why:** The memory store held decisions and doc-owned facts; the updated memory skill routes them to the documents that own them, so the store keeps preferences and short-lived context only

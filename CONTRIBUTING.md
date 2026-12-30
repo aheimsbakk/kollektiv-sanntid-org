@@ -65,7 +65,7 @@ report, which shifts the aggregate and breaks threshold comparability.
 | Script                            | Purpose                                                                                                             | Usage                                                             |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `scripts/serve-src.sh`            | Serves `src/` over HTTP; tries python3, python, then node                                                           | `./scripts/serve-src.sh [port]` (default 8000)                    |
-| `scripts/bump-version.sh`         | Bumps `VERSION` in `src/config.js`, `src/sw.js`, `package.json`; sets `<lastmod>` in `src/sitemap.xml` to today     | `./scripts/bump-version.sh [major\|minor\|patch]` (default patch) |
+| `scripts/bump-version.sh`         | bumps `VERSION` in `src/config.js`, `src/sw.js`, `package.json` and the lockfile; sets sitemap `<lastmod>` to today | `./scripts/bump-version.sh [major\|minor\|patch]` (default patch) |
 | `scripts/validate-changelog.sh`   | Checks that the newest `CHANGELOG.md` entry has the required header, metadata bullets, and category headings        | `./scripts/validate-changelog.sh [file]` (default `CHANGELOG.md`) |
 | `scripts/verify-codebase-sync.sh` | Two-way check between `CODEBASE.md` and the repository: documented paths exist, and repository files are documented | `./scripts/verify-codebase-sync.sh`                               |
 

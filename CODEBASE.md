@@ -79,7 +79,7 @@ work/
 │   │   └── archive/                   # Dated memory entry files
 │   └── share_url_encoding.md          # Share URL base64 encoding spec
 ├── scripts/                           # Utility scripts
-│   ├── bump-version.sh                # Bump VERSION in config.js, sw.js, package.json + sitemap lastmod
+│   ├── bump-version.sh                # Bump VERSION in config.js, sw.js, package.json, lockfile + sitemap lastmod
 │   ├── serve-src.sh                   # Local dev server for src/
 │   ├── validate-changelog.sh          # Newest CHANGELOG entry format check
 │   └── verify-codebase-sync.sh       # Two-way CODEBASE.md / repository sync check
